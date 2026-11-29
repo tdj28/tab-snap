@@ -15,7 +15,6 @@ body {
 
 <title>Tab-Snap</title> 
 <link rel="stylesheet" type="text/css" href="de.css" media="all" /> 
-<script src="jquery-2.0.3.min.js"></script>
 <script src="popup.js"></script>
 
 
@@ -48,7 +47,7 @@ body {
 <legend>Paste and open list of URLs</legend>
 <br>
 <FORM NAME="myform" ACTION="" METHOD="GET"><p3>Paste (type: [Ctrl] v) list of URLs:</p3><BR>
-<INPUT TYPE="text" NAME="inputbox" VALUE="" SIZE=30>
+<textarea id="inputbox" name="inputbox" rows="4" cols="30"></textarea><br>
 <button id="button1">Open List</button>
 </FORM>
 </fieldset>
