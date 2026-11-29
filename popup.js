@@ -98,7 +98,8 @@ function copyText(text){
 // Replace the popup with the rendered list (the original screen behaviour).
 function writeScreen(html){
   document.open();
-  document.write(html);
+  document.write('<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Tab-Snap</title>' +
+                 '<link rel="stylesheet" href="de.css"></head><body class="output">' + html + '</body></html>');
   document.close();
 }
 
@@ -257,11 +258,12 @@ function handleFileSelect(evt) {
 
 
 document.addEventListener('DOMContentLoaded', function(){
-console.log("sup");
-document.getElementById("getem").addEventListener('click', geturls);
-//document.getElementById("pastem").addEventListener('click',testResults);
-document.getElementById("button1").addEventListener('click',testResults);
-document.getElementById('file').addEventListener('change',handleFileSelect);
-
+  document.getElementById("getem").addEventListener('click', geturls);
+  document.getElementById("restore").addEventListener('submit', testResults);
+  document.getElementById('file').addEventListener('change', handleFileSelect);
+  // Open the options in their own tab rather than inside the small popup.
+  document.getElementById("options").addEventListener('click', function(evt){
+    evt.preventDefault();
+    chrome.runtime.openOptionsPage();
+  });
 });
-
