@@ -22,7 +22,7 @@ function snapTime(){
     month: MONTHS[t.getMonth()],
     day: t.getDate(),
     year: t.getFullYear(),
-    hours: t.getHours(),
+    hours: t.getHours() % 12 || 12,  // 12-hour clock to go with AM/PM
     minutes: minutes,
     ampm: t.getHours() > 11 ? "PM" : "AM"
   };
