@@ -260,10 +260,17 @@ function extractUrls(contents){
       group = null;
       return;
     }
+    // "POST https://host/path?a=1&b=2" opens the URL as a form POST (#1).
+    var post = false;
     line.replace(/["']/g, ' ').split(/\s+/).forEach(function(token){
+      if (token == "POST") {
+        post = true;
+        return;
+      }
       var colon = token.indexOf(":");
       if (colon > 0 && OPENABLE.indexOf(token.slice(0, colon).toLowerCase()) != -1) {
-        found.push({url: token, group: group});
+        found.push({url: token, group: group, post: post && /^https?:/i.test(token)});
+        post = false;
       }
     });
   });
@@ -300,7 +307,8 @@ function regroup(created){
 function openUrls(entries){
   return chrome.tabs.query({'currentWindow': true}).then(function(tabs){
     var open = tabs.map(function(tab){ return tab.url || tab.pendingUrl; });
-    var toOpen = entries.filter(function(e){ return open.indexOf(e.url) == -1; });
+    // A POST is a new request every time, so it is never skipped as "already open".
+    var toOpen = entries.filter(function(e){ return e.post || open.indexOf(e.url) == -1; });
     var isFile = function(e){ return /^file:/i.test(e.url); };
     var access = toOpen.some(isFile) ? chrome.extension.isAllowedFileSchemeAccess() : Promise.resolve(true);
 
@@ -319,7 +327,8 @@ function openUrls(entries){
       // Open in the background so the popup stays alive while the tabs are
       // grouped, then switch to the last one as before.
       return Promise.all(toOpen.map(function(entry){
-        return chrome.tabs.create({url: entry.url, active: false}).then(function(tab){
+        var url = entry.post ? chrome.runtime.getURL("post.html") + "#" + encodeURIComponent(entry.url) : entry.url;
+        return chrome.tabs.create({url: url, active: false}).then(function(tab){
           return {entry: entry, tab: tab};
         }, function(err){
           showStatus("Could not open " + entry.url + ": " + err.message);
