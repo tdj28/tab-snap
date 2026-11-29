@@ -113,16 +113,53 @@ function writeScreen(html){
   document.close();
 }
 
+// Attach each tab's group (title, color, collapsed) when the window has any (#5).
+function withGroups(tabs){
+  var grouped = tabs.some(function(t){ return t.groupId >= 0; });
+  if (!grouped || !chrome.tabGroups) {
+    return Promise.resolve(tabs);
+  }
+  return chrome.tabGroups.query({windowId: tabs[0].windowId}).then(function(groups){
+    var byId = {};
+    groups.forEach(function(g){ byId[g.id] = g; });
+    tabs.forEach(function(t){ t.group = byId[t.groupId] || null; });
+    return tabs;
+  }, function(){ return tabs; });
+}
+
+// Flag where each run of grouped tabs starts and ends.
+function markGroupRuns(urls){
+  urls.forEach(function(t, i){
+    t.groupStart = !!t.group && (i == 0 || urls[i - 1].group !== t.group);
+    t.groupEnd = !!t.group && (i == urls.length - 1 || urls[i + 1].group !== t.group);
+  });
+  return urls;
+}
+
+function groupLine(g){
+  return "== Group: " + (g.title || "") + " (" + g.color + (g.collapsed ? ", collapsed" : "") + ") ==";
+}
+
+// "Title:\nURL" entries, with group marker lines around grouped tabs.
+function titledText(urls){
+  return urls.map(function(t){
+    return (t.groupStart ? groupLine(t.group) + "\n\n" : "") +
+           t.title + ':\n' + t.url + '\n\n' +
+           (t.groupEnd ? "== End group ==\n\n" : "");
+  }).join("");
+}
+
 function geturls(){
 
   var favorite1 = localStorage["output_choice1"] || "text";
   var favorite2 = localStorage["output_choice2"] || "screen";
   var emailadd = localStorage["output_emailadd"] || "";
 
-  chrome.tabs.query({'currentWindow': true}).then(function(tabs){
+  chrome.tabs.query({'currentWindow': true}).then(withGroups).then(function(tabs){
     var d = snapTime();
-    var urls = tabs.map(function(tab){ return {title: tab.title || "", url: tabUrl(tab)}; })
-                   .filter(function(t){ return isExportable(t.url); });
+    var urls = markGroupRuns(
+      tabs.map(function(tab){ return {title: tab.title || "", url: tabUrl(tab), group: tab.group || null}; })
+          .filter(function(t){ return isExportable(t.url); }));
     var toFile = favorite2 == "file";
     var html = "", text = "", ext = ".txt", mime = "text/plain";
 
@@ -131,7 +168,7 @@ function geturls(){
     }
 
     if (favorite1 == "clipb" || favorite1 == "gmail2") {
-      var body = urls.map(function(t){ return t.title + ':\n' + t.url + '\n\n'; }).join("");
+      var body = titledText(urls);
       if (favorite1 == "clipb") {
         return copyText("URL list from " + headerDate(d) + "\n\n" + body);
       }
@@ -152,9 +189,11 @@ function geturls(){
       text = "URL list from " + headerDate(d) + "\n\n";
       html = "<h3>URL list from " + escapeHtml(headerDate(d)) + "</h3>" +
              "To copy this list, type [Ctrl] A, then type [Ctrl] C. <br/><br/>";
+      text += titledText(urls);
       urls.forEach(function(t){
+        if (t.groupStart) { html += "<b>" + escapeHtml(groupLine(t.group)) + "</b><br/><br/>"; }
         html += "<b>" + escapeHtml(t.title) + "</b><br/>" + link(t.url) + "<br/><br/>";
-        text += t.title + ':\n' + t.url + '\n\n';
+        if (t.groupEnd) { html += "<b>== End group ==</b><br/><br/>"; }
       });
     } else if (favorite1 == "simple") {
       urls.forEach(function(t){
@@ -199,14 +238,32 @@ function gmailUrl(emailadd, d, body){
 // "Allow access to file URLs" for the extension (see #6).
 var OPENABLE = ["http", "https", "ftp", "file"];
 
-// Pull every URL-looking token out of pasted text or a saved text/csv file.
+// Tab group marker lines written by the text formats (#5), e.g.
+//   == Group: Research (blue, collapsed) ==
+//   == End group ==
+var GROUP_START = /^== Group: (.*) \((\w+)(, collapsed)?\) ==$/;
+var GROUP_END = /^== End group ==$/;
+var GROUP_COLORS = ["grey", "blue", "red", "yellow", "green", "pink", "purple", "cyan", "orange"];
+
+// Pull every URL-looking token out of pasted text or a saved text/csv file,
+// remembering which tab group (if any) each one was listed under.
 function extractUrls(contents){
   var found = [];
+  var group = null, groupCount = 0;
   contents.split(/[\r\n]+/).forEach(function(line){
+    var trimmed = line.trim(), m;
+    if ((m = GROUP_START.exec(trimmed))) {
+      group = {key: groupCount++, title: m[1], color: m[2], collapsed: !!m[3]};
+      return;
+    }
+    if (GROUP_END.test(trimmed)) {
+      group = null;
+      return;
+    }
     line.replace(/["']/g, ' ').split(/\s+/).forEach(function(token){
       var colon = token.indexOf(":");
       if (colon > 0 && OPENABLE.indexOf(token.slice(0, colon).toLowerCase()) != -1) {
-        found.push(token);
+        found.push({url: token, group: group});
       }
     });
   });
@@ -217,30 +274,64 @@ function showStatus(message){
   document.getElementById("list").textContent = message;
 }
 
+// Put restored tabs back into their groups. Needs the tabGroups API.
+function regroup(created){
+  if (!chrome.tabGroups || !chrome.tabs.group) {
+    return Promise.resolve();
+  }
+  var groups = {};
+  created.forEach(function(c){
+    if (c.tab && c.entry.group) {
+      var key = c.entry.group.key;
+      (groups[key] = groups[key] || {info: c.entry.group, ids: []}).ids.push(c.tab.id);
+    }
+  });
+  return Promise.all(Object.keys(groups).map(function(key){
+    var g = groups[key];
+    return chrome.tabs.group({tabIds: g.ids}).then(function(groupId){
+      var props = {title: g.info.title, collapsed: g.info.collapsed};
+      if (GROUP_COLORS.indexOf(g.info.color) != -1) { props.color = g.info.color; }
+      return chrome.tabGroups.update(groupId, props);
+    });
+  }));
+}
+
 // Open each URL that is not already open in this window.
-function openUrls(urls){
+function openUrls(entries){
   return chrome.tabs.query({'currentWindow': true}).then(function(tabs){
     var open = tabs.map(function(tab){ return tab.url || tab.pendingUrl; });
-    var toOpen = urls.filter(function(url){ return open.indexOf(url) == -1; });
-    var hasFile = toOpen.some(function(url){ return /^file:/i.test(url); });
-    var access = hasFile ? chrome.extension.isAllowedFileSchemeAccess() : Promise.resolve(true);
+    var toOpen = entries.filter(function(e){ return open.indexOf(e.url) == -1; });
+    var isFile = function(e){ return /^file:/i.test(e.url); };
+    var access = toOpen.some(isFile) ? chrome.extension.isAllowedFileSchemeAccess() : Promise.resolve(true);
 
     return access.then(function(allowed){
       var skipped = 0;
       if (!allowed) {
-        skipped = toOpen.filter(function(url){ return /^file:/i.test(url); }).length;
-        toOpen = toOpen.filter(function(url){ return !/^file:/i.test(url); });
+        skipped = toOpen.filter(isFile).length;
+        toOpen = toOpen.filter(function(e){ return !isFile(e); });
         showStatus("Skipped " + skipped + " file:// link(s). To open them, enable \"Allow access to file URLs\" " +
                    "for Tab-Snap on the extensions page (chrome://extensions).");
       }
-      if (toOpen.length == 0 && !skipped) {
-        showStatus("No new URLs to open.");
+      if (toOpen.length == 0) {
+        if (!skipped) { showStatus("No new URLs to open."); }
+        return;
       }
-      toOpen.forEach(function(url){
-        // Keep the popup open when it is showing a message.
-        var props = skipped ? {url: url, active: false} : {url: url};
-        chrome.tabs.create(props).catch(function(err){
-          showStatus("Could not open " + url + ": " + err.message);
+      // Open in the background so the popup stays alive while the tabs are
+      // grouped, then switch to the last one as before.
+      return Promise.all(toOpen.map(function(entry){
+        return chrome.tabs.create({url: entry.url, active: false}).then(function(tab){
+          return {entry: entry, tab: tab};
+        }, function(err){
+          showStatus("Could not open " + entry.url + ": " + err.message);
+          return {entry: entry, tab: null};
+        });
+      })).then(function(created){
+        return regroup(created).catch(function(err){
+          showStatus("Tabs opened, but could not restore groups: " + err.message);
+        }).then(function(){
+          var last = created.filter(function(c){ return c.tab; }).pop();
+          // Keep the popup open when it is showing a message.
+          if (last && !skipped) { chrome.tabs.update(last.tab.id, {active: true}); }
         });
       });
     });
