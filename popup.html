@@ -1,93 +1,36 @@
-<!-- yalllinks, an example of a google chrome extension -->
-<!-- (C) Timothy Jones, October 2013 -->
-<!-- GNU Public license applies -->
-
 <!DOCTYPE html>
-<html>
+<!-- Tab-Snap, a Google Chrome extension. (C) Timothy Jones, October 2013 -->
+<html lang="en">
 <head>
-<style>
-body {
- /* min-width:357px; */
- 
-  overflow-x:hidden;
-}
-</style>
-
-<title>Tab-Snap</title> 
-<link rel="stylesheet" type="text/css" href="de.css" media="all" /> 
-<script src="jquery-2.0.3.min.js"></script>
+<meta charset="utf-8">
+<title>Tab-Snap</title>
+<link rel="stylesheet" href="de.css">
 <script src="popup.js"></script>
-
-
 </head>
+<body class="popup">
+<main id="content">
 
-<body>
-<div id="content">
+<section class="card">
+  <h2>Snapshot</h2>
+  <button id="getem" class="primary" type="button"><span id="getgone">Get URLs of this window</span></button>
+</section>
 
+<section class="card">
+  <h2>Restore</h2>
+  <form id="restore">
+    <label for="inputbox">Paste a list of URLs</label>
+    <textarea id="inputbox" name="inputbox" spellcheck="false" placeholder="https://example.com/"></textarea>
+    <div class="row"><button id="button1" type="submit">Open list</button></div>
+  </form>
+  <div class="or">or</div>
+  <label for="file">Open a text or csv file</label>
+  <input type="file" id="file" name="file" accept=".txt,.csv,text/plain,text/csv">
+  <output id="list" class="status"></output>
+</section>
 
+<footer><a id="options" href="options.html">Options</a></footer>
 
-
-<div id="getem">
-<fieldset class="fs1">
-<legend class="up">SNAPSHOT</legend>
-
-<fieldset class="fs2">
-<form action="#">
-<!--<legend>Get list of tab URLs</legend>-->
-
-<div id="getgone"><label>Click here to get URLs.</label></div>
-</form>
-</fieldset>
-</div>
-<br>
-
-<fieldset class="fs1">
-<legend class="up">RESTORE</legend>
-<form action="#">
-<fieldset class="fs2">
-<legend>Paste and open list of URLs</legend>
-<br>
-<FORM NAME="myform" ACTION="" METHOD="GET"><p3>Paste (type: [Ctrl] v) list of URLs:</p3><BR>
-<INPUT TYPE="text" NAME="inputbox" VALUE="" SIZE=30>
-<button id="button1">Open List</button>
-</FORM>
-</fieldset>
-
-<!--
-<div id="pastem">
-<label>Click here to paste URLs.</label>
-</div>
-</form>
-<!--
-<legend class="down">Paste and open list of URLs</legend>
-<br>
-<FORM NAME="myform" ACTION="" METHOD="GET"><p3>Paste (type: [Ctrl] v) list of URLs:</p3><BR>
-<INPUT TYPE="text" NAME="inputbox" VALUE="" SIZE=30>
-<button id="button1">Open List</button>
-</FORM>
--->
-<!-- </fieldset> -->
-
-<h3>or</h3>
-<!--<form action="#">-->
-<fieldset class="fs2">
-<legend class="down">Open a text or csv file</legend>
-<input type="file" id="file" name="file" />
-<output id="list"></output>
-</fieldset>
-</fieldset>
-
-<!--<h1><img src="icon128.png" width="20px" style="margin:2px; margin-left:25px;"><i>Tab-Snap</i><img src="icon128.png" width="20px" style="margin:3px"></h1> -->
-
-<center>
-<p class="small"><a href="options.html">options</a></p>
-</center>
-
-</div>
-<textarea id="clipboardBuffer"></textarea>
-
+</main>
+<textarea id="clipboardBuffer" aria-hidden="true" tabindex="-1"></textarea>
 </body>
-
- 
 </html>
-

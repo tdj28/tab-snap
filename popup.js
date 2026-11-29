@@ -8,791 +8,262 @@ var myCsv='';
 var contents;
 var openthistab=false;
 var openthese=[];
-jQuery(function($){
-	clipboardBuffer = $('<textarea id="clipboardBuffer"></textarea>');
-	clipboardBuffer.appendTo('body');
-});
+
+var MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+var WEEKDAYS = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+
+// Snapshot of the current time, in the same pieces the output formats use.
+function snapTime(){
+  var t = new Date();
+  var minutes = t.getMinutes();
+  if (minutes < 10) { minutes = "0" + minutes; }
+  return {
+    wday: WEEKDAYS[t.getDay()],
+    month: MONTHS[t.getMonth()],
+    day: t.getDate(),
+    year: t.getFullYear(),
+    hours: t.getHours(),
+    minutes: minutes,
+    ampm: t.getHours() > 11 ? "PM" : "AM"
+  };
+}
+
+function headerDate(d){
+  return d.wday + ", " + d.month + ". " + d.day + " " + d.year + " " + d.hours + ":" + d.minutes + " " + d.ampm;
+}
+
+function shortDate(d){
+  return d.month + ". " + d.day + " " + d.year;
+}
+
+function fileName(d, ext){
+  return "Tab_Snap_" + d.wday + "_" + d.month + "_" + d.day + "_" + d.year + "_" + d.hours + "_" + d.minutes + "_" + d.ampm + ext;
+}
+
+// Tabs that have not finished loading (e.g. restored or in a collapsed group)
+// can report their address in pendingUrl instead of url.
+function tabUrl(tab){
+  return tab.url || tab.pendingUrl || "";
+}
+
+function isExportable(url){
+  if (!url) { return false; }
+  var scheme = url.split(":")[0];
+  return scheme != "chrome" && scheme != "chrome-extension";
+}
+
+function escapeHtml(s){
+  return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+                  .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+
+// RFC 4180: wrap in quotes and double any embedded quotes.
+function csvField(s){
+  return '"' + String(s).replace(/"/g, '""') + '"';
+}
+
+function link(url){
+  return '<a href="' + escapeHtml(url) + '">' + escapeHtml(url) + '</a>';
+}
+
+// Save text through a Blob URL. The old data: URI + encodeURI approach cut the
+// file off at the first "#" in any title or URL.
+function downloadText(text, filename, mime){
+  var blob = new Blob([text], {type: mime + ";charset=utf-8"});
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(url); }, 10000);
+}
+
+function copyText(text){
+  function fallback(){
+    var buffer = document.getElementById("clipboardBuffer");
+    buffer.value = text;
+    buffer.select();
+    document.execCommand("copy");
+  }
+  var done = navigator.clipboard && navigator.clipboard.writeText
+    ? navigator.clipboard.writeText(text).catch(fallback)
+    : Promise.resolve(fallback());
+  return done.then(function(){
+    document.getElementById("getgone").textContent = "URLs copied!";
+  });
+}
+
+// Replace the popup with the rendered list (the original screen behaviour).
+function writeScreen(html){
+  document.open();
+  document.write('<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Tab-Snap</title>' +
+                 '<link rel="stylesheet" href="de.css"></head><body class="output">' + html + '</body></html>');
+  document.close();
+}
 
 function geturls(){
 
-  var favorite1 = localStorage["output_choice1"];
-  if (!favorite1) {
-    var favorite1="text";
-  }
+  var favorite1 = localStorage["output_choice1"] || "text";
+  var favorite2 = localStorage["output_choice2"] || "screen";
+  var emailadd = localStorage["output_emailadd"] || "";
 
-var favorite2 = localStorage["output_choice2"];
-  if (!favorite2) {
-    var favorite2="screen";
-  }
+  chrome.tabs.query({'currentWindow': true}).then(function(tabs){
+    var d = snapTime();
+    var urls = tabs.map(function(tab){ return {title: tab.title || "", url: tabUrl(tab)}; })
+                   .filter(function(t){ return isExportable(t.url); });
+    var toFile = favorite2 == "file";
+    var html = "", text = "", ext = ".txt", mime = "text/plain";
 
-var emailadd = localStorage["output_emailadd"];
-  if(!emailadd) {
-      var emailadd="";
-}
-
-if(favorite1=="clipa"){
-window.myCsv='';
-chrome.tabs.query({'currentWindow': true}).then(function(tabs) {
-                         
-                             tabs.forEach(function(tab){
-                                 var temptest=tab.url.split(":");
-
-                                 if(temptest[0]!="chrome" && temptest[0]!="chrome-extension"){
-				     window.myCsv+=tab.url+'\n'; 
-                                 }
-                });
-       	clipboardBuffer.val(window.myCsv);
-	clipboardBuffer.select();
-	document.execCommand('copy');
-	jQuery('#getgone').html("URLs copied!");
-                });
-}
-
-
-///////////////////////////////// End clipboard
-
-
-if(favorite1=="clipb"){
-window.myCsv='';
-chrome.tabs.query({'currentWindow': true}).then(function(tabs) {
-                           
-                             var curDate = new Date(); 
-                             var currentTime = new Date();
-                             var month = currentTime.getMonth() + 1;
-                             var day = currentTime.getDate();
-                             var wday = currentTime.getDay();
-                             var year = currentTime.getFullYear();
-                             var hours = currentTime.getHours();
-                             var minutes = currentTime.getMinutes();
-                             if (minutes < 10){minutes = "0" + minutes;}
-                             var monthname=new Array("Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec");
-			     var weekday=new Array("Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday");
-    
-                   
-				    window.myCsv="URL list from ";
-				    window.myCsv+=weekday[wday]+ ", " + monthname[currentTime.getMonth()] + ". " + day + " " + year + " " + hours + ":" + minutes + " "; 
-                                    if(hours > 11){
-				   
-					window.myCsv+="PM\n\n";
-				    } else {
-				    
-				     window.myCsv+="AM\n\n";
-				    }
-		
-
-		
-                             tabs.forEach(function(tab){
-                                 var temptest=tab.url.split(":");
-
-                                 if(temptest[0]!="chrome" && temptest[0]!="chrome-extension"){
-                                		
-				     window.myCsv+=tab.title+':\n'+tab.url+'\n\n'; 
-			
-                                 }
-
-                });
-
-
-       	clipboardBuffer.val(window.myCsv);
-	clipboardBuffer.select();
-	document.execCommand('copy');
-       
-	jQuery('#getgone').html("URLs copied!");
-       
-
-                });
-
-
-}
-
-
-///////////////////////////////// End clipboard
-
-
-
- 
-if(favorite1=="text"){
-window.myCsv='';
-chrome.tabs.query({'currentWindow': true}).then(function(tabs) {
-                             
-                             var curDate = new Date(); 
-                             var currentTime = new Date();
-                             var month = currentTime.getMonth() + 1;
-                             var day = currentTime.getDate();
-                             var wday = currentTime.getDay();
-                             var year = currentTime.getFullYear();
-                             var hours = currentTime.getHours();
-                             var minutes = currentTime.getMinutes();
-                             if (minutes < 10){minutes = "0" + minutes;}
-                             var monthname=new Array("Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec");
-			     var weekday=new Array("Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday");
-    
-                              if(favorite2=="file"){
-				    window.myCsv="URL list from ";
-				    window.myCsv+=weekday[wday]+ ", " + monthname[currentTime.getMonth()] + ". " + day + " " + year + " " + hours + ":" + minutes + " "; 
-                                    if(hours > 11){
-				   
-					window.myCsv+="PM\n\n";
-				    } else {
-				    
-				     window.myCsv+="AM\n\n";
-				    }
-				}
-
-			       if(favorite2=="screen"){
-
-				 document.write("<h3>URL list from ");
-				 document.write(weekday[wday] + ", " + monthname[currentTime.getMonth()] + ". ");
-                            
-				 document.write(day + " " + year);  
-				 document.write(" ");
-				 document.write(hours + ":" + minutes + " ");
-				 if(hours > 11){
-				     document.write("PM");
-				    
-				 } else {
-				     document.write("AM");
-				    
-				 }
-				 document.write("</h3>");
-				 document.write("To copy this list, type [Ctrl] A, then type [Ctrl] C. <br/><br/>");
-				 }
-                             tabs.forEach(function(tab){
-                                 var temptest=tab.url.split(":");
-
-                                 if(temptest[0]!="chrome" && temptest[0]!="chrome-extension"){
-                                
-				 if(favorite2=="screen"){ 
-				     document.write("<b>" + tab.title + "</b>" + "<br/><a href='" + tab.url + "'>" + tab.url + "</a><br/><br/>");
-				 }//}
-
-				 if(favorite2=="file"){
-				     window.myCsv+=tab.title+':\n'+tab.url+'\n\n'; 
-				 }
-                                 }
-
-                });
-
-    if(favorite2=="file"){
-	var csvContent='data:text/txt;charset=utf-8,'+window.myCsv;
-	var encodedUri = encodeURI(csvContent);
-	var link = document.createElement("a");
-	link.setAttribute("href", encodedUri);    
-	var datafilename="Tab_Snap_"+weekday[wday] + "_" + monthname[currentTime.getMonth()] + "_"+day + "_" + year+"_"+hours + "_" + minutes;
-	if(hours > 11){
-	   datafilename+="_PM.txt";
-	} else {
-	    datafilename+="_AM.txt";
-	}
-
-     link.setAttribute("download", datafilename);
-
-     link.click();
-
-	//          window.open(encodedUri);
-	//         window.myCsv='';
-      
+    if (favorite1 == "clipa") {
+      return copyText(urls.map(function(t){ return t.url + "\n"; }).join(""));
     }
 
-                });
-
-
-}
-
-
-///////////////////////////////// End text begin gmail
-
-if(favorite1=="gmail"){
-
-chrome.tabs.query({'currentWindow': true}).then(function(tabs) {
-                             
-                             var curDate = new Date(); 
-                             var currentTime = new Date();
-                             var month = currentTime.getMonth() + 1;
-                             var day = currentTime.getDate();
-                             var wday = currentTime.getDay();
-                             var year = currentTime.getFullYear();
-                             var hours = currentTime.getHours();
-                             var minutes = currentTime.getMinutes();
-                             if (minutes < 10){minutes = "0" + minutes;}
-                             var monthname=new Array("Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec");
-			     var weekday=new Array("Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday");
-    
-                             var subjectall="URL List from ";
-                             subjectall+=weekday[wday] + ", " + monthname[currentTime.getMonth()] + ". "+day + " " + year+" "+hours + ":" + minutes + " ";
-                             
-
-			     
-				 if(hours > 11){
-				     subjectall+="PM";
-				    
-				 } else {
-				     subjectall+="AM";}
-
-                            // var action_url = "mailto:?"+"subject="+encodeURIComponent(subjectall)+"&"+"body=";
-		             var action_url = "https://mail.google.com/mail/?view=cm&fs=1&tf=1&source=mailto&to="+emailadd+"&su="+encodeURIComponent(subjectall)+"&"+"body=";
-                             tabs.forEach(function(tab){
-                                 var temptest=tab.url.split(":");
-                                 
-                                 // exclude chrome links   
-                                 if(temptest[0]!="chrome" && temptest[0]!="chrome-extension"){
-                                
-                                // action_url+=encodeURIComponent(tab.title)+"+"+encodeURIComponent("\n\n")+"+"+encodeURIComponent(tab.url)+"+"+encodeURIComponent("\n\n")+"+";
-                                 action_url+=encodeURIComponent(tab.url)+"+"+encodeURIComponent("\n\n")+"+";
-				}
-
-                });
-
-// var gmaillink = "https://mail.google.com/mail/?extsrc=mailto&url=%s"
-// action_url = gmaillink.replace("%s",encodeURIComponent(action_url));
- chrome.tabs.create({ url: action_url });
-
-                });
-
-}
-
-
-
-if(favorite1=="gmail2"){
-window.myCsv='';
-chrome.tabs.query({'currentWindow': true}).then(function(tabs) {
-                             
-                             var curDate = new Date(); 
-                             var currentTime = new Date();
-                             var month = currentTime.getMonth() + 1;
-                             var day = currentTime.getDate();
-                             var wday = currentTime.getDay();
-                             var year = currentTime.getFullYear();
-                             var hours = currentTime.getHours();
-                             var minutes = currentTime.getMinutes();
-                             if (minutes < 10){minutes = "0" + minutes;}
-                             var monthname=new Array("Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec");
-			     var weekday=new Array("Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday");
-    
-                             var subjectall="URL List from ";
-                             subjectall+=weekday[wday] + ", " + monthname[currentTime.getMonth()] + ". "+day + " " + year+" "+hours + ":" + minutes + " ";
-                             
-
-			     
-				 if(hours > 11){
-				     subjectall+="PM";
-				    
-				 } else {
-				     subjectall+="AM";}
-
-                            // var action_url = "mailto:?"+"subject="+encodeURIComponent(subjectall)+"&"+"body=";
-		             var action_url = "https://mail.google.com/mail/?view=cm&fs=1&tf=1&source=mailto&to="+emailadd+"&su="+encodeURIComponent(subjectall)+"&"+"body=";
-                            // tabs.forEach(function(tab){
-                          //       var temptest=tab.url.split(":");
-                                 
-                                 // exclude chrome links   
-                          //       if(temptest[0]!="chrome" && temptest[0]!="chrome-extension"){
-                                
-                                // action_url+=encodeURIComponent(tab.title)+"+"+encodeURIComponent("\n\n")+"+"+encodeURIComponent(tab.url)+"+"+encodeURIComponent("\n\n")+"+";
-                            //     action_url+=encodeURIComponent(tab.url)+"+"+encodeURIComponent("\n\n")+"+";
-			//	}
-
-              //  });
-
-// var gmaillink = "https://mail.google.com/mail/?extsrc=mailto&url=%s"
-// action_url = gmaillink.replace("%s",encodeURIComponent(action_url));
-
-         tabs.forEach(function(tab){
-                                 var temptest=tab.url.split(":");
-
-                                 if(temptest[0]!="chrome" && temptest[0]!="chrome-extension"){
-                                		
-				     window.myCsv+=tab.title+':\n'+tab.url+'\n\n'; 
-			
-                                 }
-
-                });
-
-
-       	clipboardBuffer.val(window.myCsv);
-	clipboardBuffer.select();
-	document.execCommand('copy');
-       
-	jQuery('#getgone').html("URLs copied!");
-       
-
-              
-
- chrome.tabs.create({ url: action_url });
-
-             });
-
-}
-
-if(favorite1=="simple"){
-window.myCsv='';
-  chrome.tabs.query({'currentWindow': true}).then(function(tabs) {
-                          
-                             tabs.forEach(function(tab){
-  var temptest=tab.url.split(":");
-
-  if(temptest[0]!="chrome" && temptest[0]!="chrome-extension"){
-  
-  if(favorite2=="screen"){                                 
-    document.write("<a href='" + tab.url + "'>" + tab.url + "</a><br/>");
-    }
-      
-  if(favorite2=="file"){
-    window.myCsv+=tab.url+'\n'; 
-    }
-    }
-   
-   });
-
-  
-if(favorite2=="file"){
-     var csvContent='data:text/txt;charset=utf-8,'+window.myCsv;
-     var encodedUri = encodeURI(csvContent);
-     var link = document.createElement("a");
-     link.setAttribute("href", encodedUri);
-     var curDate = new Date(); 
-     var currentTime = new Date();
-     var month = currentTime.getMonth() + 1;
-     var day = currentTime.getDate();
-     var wday = currentTime.getDay();
-     var year = currentTime.getFullYear();
-     var hours = currentTime.getHours();
-     var minutes = currentTime.getMinutes();
-     if (minutes < 10){
-	 minutes = "0" + minutes;
-     }
-     var monthname=new Array("Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec");
-     var weekday=new Array("Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday");		    
-     var datafilename="Tab_Snap_"+weekday[wday] + "_" + monthname[currentTime.getMonth()] + "_"+day + "_" + year+"_"+hours + "_" + minutes;
-     if(hours > 11){
-	 datafilename+="_PM.txt";
-     } else {
-	 datafilename+="_AM.txt";
-     }
-
-     link.setAttribute("download", datafilename);
-
-     link.click();
-
-//          window.open(encodedUri);
- //         window.myCsv='';
-      
+    if (favorite1 == "clipb" || favorite1 == "gmail2") {
+      var body = urls.map(function(t){ return t.title + ':\n' + t.url + '\n\n'; }).join("");
+      if (favorite1 == "clipb") {
+        return copyText("URL list from " + headerDate(d) + "\n\n" + body);
+      }
+      return copyText(body).then(function(){
+        chrome.tabs.create({url: gmailUrl(emailadd, d, "")});
+      });
     }
 
+    if (favorite1 == "gmail") {
+      var gbody = urls.map(function(t){
+        return encodeURIComponent(t.url) + "+" + encodeURIComponent("\n\n") + "+";
+      }).join("");
+      chrome.tabs.create({url: gmailUrl(emailadd, d, gbody)});
+      return;
+    }
+
+    if (favorite1 == "text") {
+      text = "URL list from " + headerDate(d) + "\n\n";
+      html = "<h3>URL list from " + escapeHtml(headerDate(d)) + "</h3>" +
+             "To copy this list, type [Ctrl] A, then type [Ctrl] C. <br/><br/>";
+      urls.forEach(function(t){
+        html += "<b>" + escapeHtml(t.title) + "</b><br/>" + link(t.url) + "<br/><br/>";
+        text += t.title + ':\n' + t.url + '\n\n';
+      });
+    } else if (favorite1 == "simple") {
+      urls.forEach(function(t){
+        html += link(t.url) + "<br/>";
+        text += t.url + '\n';
+      });
+    } else if (favorite1 == "csv1" || favorite1 == "csv2" || favorite1 == "csv3") {
+      ext = ".csv";
+      mime = "text/csv";
+      var date = shortDate(d);
+      urls.forEach(function(t){
+        if (favorite1 == "csv1") {
+          html += '<b>' + escapeHtml(csvField(t.title)) + '</b>,"' + link(t.url) + '"<br/>';
+          text += csvField(t.title) + ',' + csvField(t.url) + '\n';
+        } else if (favorite1 == "csv2") {
+          html += escapeHtml(csvField(date)) + ', <b>' + escapeHtml(csvField(t.title)) + '</b>,"' + link(t.url) + '"<br/>';
+          text += csvField(date) + ',' + csvField(t.title) + ',' + csvField(t.url) + '\n';
+        } else {
+          html += escapeHtml(csvField(date)) + ', "' + link(t.url) + '"<br/>';
+          text += csvField(date) + ',' + csvField(t.url) + '\n';
+        }
+      });
+    } else {
+      return;
+    }
+
+    if (toFile) {
+      downloadText(text, fileName(d, ext), mime);
+    } else {
+      writeScreen(html);
+    }
   });
-
-
-
-}
-
-//////////////////////////////////////////////
-
-if(favorite1=="csv1"){
-
-  chrome.tabs.query({'currentWindow': true}).then(function(tabs) {
- window.myCsv='';
-                             tabs.forEach(function(tab){
-                              
-  var temptest=tab.url.split(":");
-
-  if(temptest[0]!="chrome" && temptest[0]!="chrome-extension"){
-   if(favorite2=="screen"){
-   document.write('<b>"'+tab.title+'"</b>,"<a href="' + tab.url + '">' + tab.url + '</a>"<br/>');
-   }
-
-   if(favorite2=="file"){
-   window.myCsv+='"'+tab.title+'","'+tab.url+'"\n'; 
-   }
-  
-  }
-               
-   });
-
- if(favorite2=="file"){
-     var csvContent='data:text/csv;charset=utf-8,'+window.myCsv;
-     var encodedUri = encodeURI(csvContent);
-     var link = document.createElement("a");
-     link.setAttribute("href", encodedUri);
-     var curDate = new Date(); 
-     var currentTime = new Date();
-     var month = currentTime.getMonth() + 1;
-     var day = currentTime.getDate();
-     var wday = currentTime.getDay();
-     var year = currentTime.getFullYear();
-     var hours = currentTime.getHours();
-     var minutes = currentTime.getMinutes();
-     if (minutes < 10){
-	 minutes = "0" + minutes;
-     }
-     var monthname=new Array("Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec");
-     var weekday=new Array("Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday");		    
-     var datafilename="Tab_Snap_"+weekday[wday] + "_" + monthname[currentTime.getMonth()] + "_"+day + "_" + year+"_"+hours + "_" + minutes;
-     if(hours > 11){
-	 datafilename+="_PM.csv";
-     } else {
-	 datafilename+="_AM.csv";
-     }
-
-     link.setAttribute("download", datafilename);
-
-     link.click();
-
-//          window.open(encodedUri);
- //         window.myCsv='';
-      
-    }
-   });
-
-  
-
-}
-
-/////////////////////////////////////////////////
-
-if(favorite1=="csv2"){
-
-
-
-  chrome.tabs.query({'currentWindow': true}).then(function(tabs) {
-                             window.myCsv='';
-                             var curDate = new Date(); 
-                             var currentTime = new Date();
-                             var month = currentTime.getMonth() + 1;
-                             var day = currentTime.getDate();
-                             var wday = currentTime.getDay();
-                             var year = currentTime.getFullYear();
-                             var hours = currentTime.getHours();
-                             var minutes = currentTime.getMinutes();
-                             if (minutes < 10){minutes = "0" + minutes;}
-                             var monthname=new Array("Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec");
-                             var weekday=new Array("Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday");		    
-                             tabs.forEach(function(tab){
-                                     
- 
- 
-    var temptest=tab.url.split(":");
-
-    if(temptest[0]!="chrome" && temptest[0]!="chrome-extension"){
-    
-    if(favorite2=="screen"){
-       document.write('"'+ monthname[currentTime.getMonth()] + '. '+day + ' ' + year+'", <b>"'+tab.title+'"</b>,"<a href="' + tab.url + '">' + tab.url + '</a>"<br/>');
-    }
-
-   if(favorite2=="file"){
-     window.myCsv+='"'+ monthname[currentTime.getMonth()] + '. '+day + ' ' + year+'","'+tab.title+'","'+tab.url+'"\n'; 
-   }  
-
-   }
-       
-   });
-
-if(favorite2=="file"){
-     var csvContent='data:text/csv;charset=utf-8,'+window.myCsv;
-     var encodedUri = encodeURI(csvContent);
-     var link = document.createElement("a");
-     link.setAttribute("href", encodedUri);
-     var datafilename="Tab_Snap_"+weekday[wday] + "_" + monthname[currentTime.getMonth()] + "_"+day + "_" + year+"_"+hours + "_" + minutes;
-     if(hours > 11){
-	 datafilename+="_PM.csv";
-     } else {
-	 datafilename+="_AM.csv";
-     }
-
-     link.setAttribute("download", datafilename);
-
-     link.click();
-    }
-
-  });
-
-}
-
-///////////////////////////////////////////////////////////
-
-if(favorite1=="csv3"){
-
-  chrome.tabs.query({'currentWindow': true}).then(function(tabs) {
-                   
-                             window.myCsv='';
-                             var curDate = new Date(); 
-                             var currentTime = new Date();
-                             var month = currentTime.getMonth() + 1;
-                             var day = currentTime.getDate();
-                             var wday = currentTime.getDay();
-                             var year = currentTime.getFullYear();
-                             var hours = currentTime.getHours();
-                             var minutes = currentTime.getMinutes();
-                             if (minutes < 10){minutes = "0" + minutes;}
-                             var monthname=new Array("Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec");
-                             var weekday=new Array("Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday");		    
-                             tabs.forEach(function(tab){
-                                     
-                                 var temptest=tab.url.split(":");
-
-                                 if(temptest[0]!="chrome" && temptest[0]!="chrome-extension"){
-				     if(favorite2=="screen"){
-					 document.write('"'+ monthname[currentTime.getMonth()] + '. '+day + ' ' + year+'", "<a href="' + tab.url + '">' + tab.url + '</a>"<br/>');
-				     }   
-
-				     if(favorite2=="file"){
-					 window.myCsv+='"'+ monthname[currentTime.getMonth()] + '. '+day + ' ' + year+'","'+tab.url+'"\n'; 
-				     }
-                                  } 
-         
-   });
-
-
-if(favorite2=="file"){
-     var csvContent='data:text/txt;charset=utf-8,'+window.myCsv;
-     var encodedUri = encodeURI(csvContent);
-     var link = document.createElement("a");
-     link.setAttribute("href", encodedUri);
-     var curDate = new Date(); 
-     var currentTime = new Date();
-     var month = currentTime.getMonth() + 1;
-     var day = currentTime.getDate();
-     var wday = currentTime.getDay();
-     var year = currentTime.getFullYear();
-     var hours = currentTime.getHours();
-     var minutes = currentTime.getMinutes();
-     if (minutes < 10){
-	 minutes = "0" + minutes;
-     }
-     var monthname=new Array("Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec");
-     var weekday=new Array("Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday")		    
-     var datafilename="Tab_Snap_"+weekday[wday] + "_" + monthname[currentTime.getMonth()] + "_"+day + "_" + year+"_"+hours + "_" + minutes;
-     if(hours > 11){
-	 datafilename+="_PM.csv";
-     } else {
-	 datafilename+="_AM.csv";
-     }
-
-     link.setAttribute("download", datafilename);
-
-     link.click();
-      
-    }
-
-   });
- }
 
 }  //ends getURLs
 
-/*
-function testResults(){
-
-  clipboardBuffer.val('');
-  clipboardBuffer.select();
-  document.execCommand('paste')
-		
- window.contents=clipboardBuffer.val();
-// jQuery('#getgone').html(window.contents);
-
- // window.contents = this.form.inputbox.value;
-  chrome.tabs.query({'currentWindow': true}, function(tabs) { 
- 
-  var lines = window.contents.split(/[\r\n|\n]+/);
-               var firstr=[];
-              var secstr=[];
-                window.openthistab=false;
-                for(i=0;i<lines.length;i++) {
-                     
-                      lines[i]=lines[i].replace(/["']/g,' ');
-                      lines[i]=lines[i].replace(/(\r\n|\n|\r)/gm," ");;
-                                           
-                      firstr = lines[i].split(/\s+/g);
-		      window.openthistab=false;
-                      // Useful rows now:
-                      for(j=0;j<firstr.length;j++){
-                          
-                           secstr=firstr[j].split(":");
-                           var tempo=firstr[j];
-                           if(secstr[0]=="http" || secstr[0]=="https" || secstr[0]=="ftp"){
-                                window.openthistab=true;
-                              // console.log("test");
-                                //   console.log(window.openthistab);	
-                               tabs.forEach(function(tab){ if(tab.url == tempo){window.openthistab = false;}});
-                               //console.log(window.openthistab);
-                                     						                                           
-			       if(window.openthistab){window.openthese.push(firstr[j]); console.log("pushed");}//chrome.tabs.create({'url': firstr[j]},function(){});}  //firstr[j]
-                       }
-		      }
-		}
-     gogo()
-  });
-  
-   // console.log("hey");
-}
-*/
-
-function testResults(){
-
-  window.contents = this.form.inputbox.value;
-  chrome.tabs.query({'currentWindow': true}).then(function(tabs) { 
- 
-  var lines = window.contents.split(/[\r\n|\n]+/);
-               var firstr=[];
-              var secstr=[];
-                window.openthistab=false;
-                for(i=0;i<lines.length;i++) {
-                     
-                      lines[i]=lines[i].replace(/["']/g,' ');
-                      lines[i]=lines[i].replace(/(\r\n|\n|\r)/gm," ");;
-                                           
-                      firstr = lines[i].split(/\s+/g);
-		      window.openthistab=false;
-                      // Useful rows now:
-                      for(j=0;j<firstr.length;j++){
-                          
-                           secstr=firstr[j].split(":");
-                           var tempo=firstr[j];
-                           if(secstr[0]=="http" || secstr[0]=="https" || secstr[0]=="ftp"){
-                                window.openthistab=true;
-                              // console.log("test");
-                                //   console.log(window.openthistab);	
-                               tabs.forEach(function(tab){ if(tab.url == tempo){window.openthistab = false;}});
-                               //console.log(window.openthistab);
-                                     						                                           
-			       if(window.openthistab){window.openthese.push(firstr[j]); console.log("pushed");}//chrome.tabs.create({'url': firstr[j]},function(){});}  //firstr[j]
-                           }
-		      }
-		}
-     gogo()
-  });
-  
-    console.log("hey");
-}
-	
-function sleep(milliseconds) {
-  var start = new Date().getTime();
-  for (var i = 0; i < 1e7; i++) {
-    if ((new Date().getTime() - start) > milliseconds){
-      break;
-    }
-  }
+function gmailUrl(emailadd, d, body){
+  return "https://mail.google.com/mail/?view=cm&fs=1&tf=1&source=mailto&to=" + encodeURIComponent(emailadd) +
+         "&su=" + encodeURIComponent("URL List from " + headerDate(d)) + "&body=" + body;
 }
 
-function gogo(){
+// Schemes the restore side will open. file: needs the user to turn on
+// "Allow access to file URLs" for the extension (see #6).
+var OPENABLE = ["http", "https", "ftp", "file"];
 
- console.log(window.openthese.length);
-    var j=0;
-    while(j<window.openthese.length){
-        for(k=j;k<(j+1);k++){
-            chrome.tabs.create({'url': window.openthese[k]},function(){});
-        }
-        j=j+1;
-    }
-}
-
-
-
-function testResults(){
-
-  window.contents = this.form.inputbox.value;
-  chrome.tabs.query({'currentWindow': true}).then(function(tabs) { 
- 
-  var lines = window.contents.split(/[\r\n|\n]+/);
-               var firstr=[];
-              var secstr=[];
-                window.openthistab=false;
-                for(i=0;i<lines.length;i++) {
-                     
-                      lines[i]=lines[i].replace(/["']/g,' ');
-                      lines[i]=lines[i].replace(/(\r\n|\n|\r)/gm," ");;
-                                           
-                      firstr = lines[i].split(/\s+/g);
-		      window.openthistab=false;
-                      // Useful rows now:
-                      for(j=0;j<firstr.length;j++){
-                          
-                           secstr=firstr[j].split(":");
-                           var tempo=firstr[j];
-                           if(secstr[0]=="http" || secstr[0]=="https" || secstr[0]=="ftp"){
-                                window.openthistab=true;
-                              // console.log("test");
-                                //   console.log(window.openthistab);	
-                               tabs.forEach(function(tab){ if(tab.url == tempo){window.openthistab = false;}});
-                               //console.log(window.openthistab);
-                                     						                                           
-			       if(window.openthistab){window.openthese.push(firstr[j]); console.log("pushed");}//chrome.tabs.create({'url': firstr[j]},function(){});}  //firstr[j]
-                           }
-		      }
-		}
-     gogo()
-  });
-  
-    console.log("hey");
-}
-		
-function handleFileSelect(evt) {
- chrome.tabs.query({'currentWindow': true}).then(function(tabs) { 
-  console.log("here");
-  var f = evt.target.files[0]; 
-   // back.dothis.try(evt);//evt.target.files[0]; 
-  console.log("there");
-    if (f) {
-      var r = new FileReader();
-      r.onload = function(e) { 
-	      var contents = e.target.result;
-              var lines = contents.split(/[\r\n|\n]+/);
-             // window.openthistab=false;
-              var firstr;
-              var secstr;
-               console.log("here");
-                for(i=0;i<lines.length;i++) {
-                console.log("there");
-                      lines[i]=lines[i].replace(/["']/g,' ');
-                      lines[i]=lines[i].replace(/(\r\n|\n|\r)/gm," ");;
-                      firstr = lines[i].split(/\s+/g);
-                    //  window.openthistab=false;
-                         for(j=0;j<firstr.length;j++){
-                            secstr=firstr[j].split(":");
-                            var tempo=firstr[j];
-                            if(secstr[0]=="http" || secstr[0]=="https" || secstr[0]=="ftp"){
-                                     window.openthistab=true;
-                                     tabs.forEach(function(tab){ if(tab.url == tempo){window.openthistab = false;}});
-                                   // chrome.tabs.create({'url': firstr[j]},function(){});
-                                     if(window.openthistab){window.openthese.push(firstr[j]); console.log("pushed");}
-                            }                
-  
-    
-             }
-            }
-
-       gogo();
-  
+// Pull every URL-looking token out of pasted text or a saved text/csv file.
+function extractUrls(contents){
+  var found = [];
+  contents.split(/[\r\n]+/).forEach(function(line){
+    line.replace(/["']/g, ' ').split(/\s+/).forEach(function(token){
+      var colon = token.indexOf(":");
+      if (colon > 0 && OPENABLE.indexOf(token.slice(0, colon).toLowerCase()) != -1) {
+        found.push(token);
       }
-      r.readAsText(f);
-    } else { 
-      alert("Failed to load file");
-    }
-
-});
- 
+    });
+  });
+  return found;
 }
 
+function showStatus(message){
+  document.getElementById("list").textContent = message;
+}
 
+// Open each URL that is not already open in this window.
+function openUrls(urls){
+  return chrome.tabs.query({'currentWindow': true}).then(function(tabs){
+    var open = tabs.map(function(tab){ return tab.url || tab.pendingUrl; });
+    var toOpen = urls.filter(function(url){ return open.indexOf(url) == -1; });
+    var hasFile = toOpen.some(function(url){ return /^file:/i.test(url); });
+    var access = hasFile ? chrome.extension.isAllowedFileSchemeAccess() : Promise.resolve(true);
 
-function gogo(){
-  
- console.log(window.openthese.length);
-    var j=0;
-    while(j<window.openthese.length){
-        for(k=j;k<(j+1);k++){
-            chrome.tabs.create({'url': window.openthese[k]},function(){});
-        }
-        j=j+1;
-    }
+    return access.then(function(allowed){
+      var skipped = 0;
+      if (!allowed) {
+        skipped = toOpen.filter(function(url){ return /^file:/i.test(url); }).length;
+        toOpen = toOpen.filter(function(url){ return !/^file:/i.test(url); });
+        showStatus("Skipped " + skipped + " file:// link(s). To open them, enable \"Allow access to file URLs\" " +
+                   "for Tab-Snap on the extensions page (chrome://extensions).");
+      }
+      if (toOpen.length == 0 && !skipped) {
+        showStatus("No new URLs to open.");
+      }
+      toOpen.forEach(function(url){
+        // Keep the popup open when it is showing a message.
+        var props = skipped ? {url: url, active: false} : {url: url};
+        chrome.tabs.create(props).catch(function(err){
+          showStatus("Could not open " + url + ": " + err.message);
+        });
+      });
+    });
+  });
+}
+
+function testResults(evt){
+  if (evt) { evt.preventDefault(); }
+  openUrls(extractUrls(document.getElementById("inputbox").value));
+}
+
+function handleFileSelect(evt) {
+  var f = evt.target.files[0];
+  if (!f) {
+    alert("Failed to load file");
+    return;
+  }
+  f.text().then(function(contents){
+    return openUrls(extractUrls(contents));
+  }, function(){
+    alert("Failed to load file");
+  });
 }
 
 
 
 document.addEventListener('DOMContentLoaded', function(){
-console.log("sup");
-document.getElementById("getem").addEventListener('click', geturls);
-//document.getElementById("pastem").addEventListener('click',testResults);
-document.getElementById("button1").addEventListener('click',testResults);
-document.getElementById('file').addEventListener('change',handleFileSelect);
-
+  document.getElementById("getem").addEventListener('click', geturls);
+  document.getElementById("restore").addEventListener('submit', testResults);
+  document.getElementById('file').addEventListener('change', handleFileSelect);
+  // Open the options in their own tab rather than inside the small popup.
+  document.getElementById("options").addEventListener('click', function(evt){
+    evt.preventDefault();
+    chrome.runtime.openOptionsPage();
+  });
 });
-

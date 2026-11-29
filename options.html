@@ -1,114 +1,81 @@
-<html>
-<head><title>Tab-Snap Options Page</title>
-<link rel="stylesheet" type="text/css" href="de.css" media="all" /> 
-
-<style>
-body {
-  min-width:257px;
-  overflow-x:hidden;
-}
-</style>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tab-Snap Options</title>
+<link rel="stylesheet" href="de.css">
 </head>
+<body class="options">
+<main id="content">
 
-<body>
+<h1>Tab-Snap options</h1>
 
-<div id="content">
+<section class="card">
+  <h2>Output</h2>
+  <div class="field">
+    <label for="output1">Format</label>
+    <select id="output1">
+      <option value="clipa">copy simple to clipboard</option>
+      <option value="clipb">copy text to clipboard</option>
+      <option value="gmail">gmail (up to 22 tabs)</option>
+      <option value="gmail2">blank gmail with unlimited urls copied to clipboard</option>
+      <option value="text">date, title, plus url text</option>
+      <option value="simple">simple url text</option>
+      <option value="csv1">csv: title, url</option>
+      <option value="csv2">csv: date, title, url</option>
+      <option value="csv3">csv: date, url</option>
+    </select>
+  </div>
+  <div class="field">
+    <label for="output2">Send to</label>
+    <select id="output2">
+      <option value="screen">to screen</option>
+      <option value="file">to file</option>
+    </select>
+  </div>
+  <div class="row"><span id="status" class="status"></span><button id="save" type="button">Save</button></div>
+</section>
 
-<fieldset>
-<center>Tab-Snap</center>
-<!--<img src="icon128.png" width="20px" style="margin:3px"></h1> -->
-<h3>Output options:</h3>
-<center>
-<fieldset>
-<legend>1</legend>
-Select output format:<br>
-<select id="output1">
+<section class="card">
+  <h2>Gmail recipient (optional)</h2>
+  <form>
+    <label for="emailadded">Fill in the "To" field with</label>
+    <input type="email" name="emailadded" id="emailadded" autocomplete="email">
+    <div class="row"><span id="status2" class="status"></span><button id="save2" type="button">Save</button></div>
+  </form>
+</section>
 
- <option value="clipa">copy simple to clipboard</option>
- <option value="clipb">copy text to clipboard</option>
- <option value="gmail">gmail (up to 22 tabs)</option>
- <option value="gmail2">blank gmail with unlimited urls copied to clipboard</option>
- <option value="text">date, title, plus url text</option>
- <option value="simple">simple url text</option>
- <option value="csv1">csv: title, url</option>
- <option value="csv2">csv: date, title, url</option>
- <option value="csv3">csv: date, url</option>
- 
-</select>
-</fieldset>
+<section class="card">
+  <h2>Formats</h2>
+  <dl>
+    <dt>copy</dt>
+    <dd>"copy simple" copies only the URLs to the clipboard; "copy text" copies titles and URLs.</dd>
+    <dt>text</dt>
+    <dd>Plain text with page titles and URLs.</dd>
+    <dt>simple</dt>
+    <dd>Just the URLs.</dd>
+    <dt>csv</dt>
+    <dd>Opens in Excel and other spreadsheet or database applications.</dd>
+    <dt>gmail</dt>
+    <dd>The first option opens a pre-filled compose window, limited to about 22 tabs by Gmail.
+        The second opens a blank compose window and copies any number of titles and URLs to the
+        clipboard, ready to paste into the message body.</dd>
+  </dl>
+</section>
 
-<br>
+<section class="card">
+  <h2>Output</h2>
+  <p>Not used for the clipboard and Gmail formats.</p>
+  <dl>
+    <dt>screen</dt>
+    <dd>Shows the list in the popup. Press Ctrl+A, Ctrl+C to copy it (Cmd+A, Cmd+C on a Mac).</dd>
+    <dt>file</dt>
+    <dd>Saves a file named after the date, with the prefix "Tab_Snap" and the extension ".csv"
+        for csv formats or ".txt" for text formats.</dd>
+  </dl>
+</section>
 
-<fieldset>
-<legend>2</legend>
-Select output type:<br>
-<select id="output2">
- <option value="screen">to screen</option>
- <option value="file">to file</option>
- 
-</select>
-</fieldset>
-
-<br>
-<fieldset>
-<legend>3</legend>
-<div id="status"></div>
-<button id="save">Save</button>
-</fieldset>
-</fieldset>
-
-<!--
-<br>
-<fieldset>
-<legend>4</legend>
-<p>Have fun!<p>
-</fieldset>
-</center>
--->
-
-
-<br><br>
-<fieldset>
-<fieldset>
-<legend>Format</legend>
-<p><b>copy</b>: copy simple copies only URL links to the clipboard, 
-copy text copies titles and URLs to the clipboard.</p>
-<p><b>text</b>: simple text format with page titles and URLs</p>
-<p><b>csv</b>: format that can be opened in MS Excel and other database applications</p>
-<p><b>simple</b>: just the URLs</p>
-<p><b>gmail</b>: the first gmail option is for prefilled compose window
-but limited to up to about 22 tabs due to gmail limitations, the second
-gmail option sets up a compose window and copies an unlimited amount of 
-tab title and urls to the clipboard so that 
-all you have to do is paste into the body of the gmail compose window. If you want
-the gmail option to also fill in recipients, select here:
-<fieldset>
-<legend>Optional</legend>
-Gmail auto-fill recipient field:
-<form>
-Send to: <input type="text" name="emailadded" id="emailadded"><br>
-<button id="save2">Save</button>
-<div id="status2"></div>
-</form>
-</fieldset>
-</fieldset>
-<br>
-
-<fieldset>
-<legend>Output</legend>
-<p>These options are not used when the user chooses to copy to clipboard or gmail for output format.</p>
-<p><b>screen</b>: prints to the screen; use can use Cntrl-a Cntrl-c to copy the contents and Cntrl-v to paste them. On Macs, this is Cmmnd-a Cmmnd-c to copy and Cmmnd-v to paste.  
-</p>
-<p><b>file</b>: prints to file which will be named based on the date with
-prefix "Tab_Snap" and extension ".csv" for csv formats or ".txt" for text format.</p>
-
-</fieldset>
-</fieldset>
-
-</div>
-</body>
-
-
+</main>
 <script src="options.js"></script>
-
+</body>
 </html>
