@@ -96,9 +96,9 @@ select, textarea, input[type="text"], input[type="email"] {
 textarea {
   min-height: 72px;
   resize: vertical;
-  font: 12px/1.4 ui-monospace, Consolas, "Cascadia Mono", Menlo, monospace;
+  font: 13px/1.4 ui-monospace, Consolas, "Cascadia Mono", Menlo, monospace;
 }
-input[type="file"] { width: 100%; color: var(--muted); font-size: 12px; }
+input[type="file"] { width: 100%; color: var(--muted); }
 input[type="file"]::file-selector-button {
   margin-right: 8px;
   padding: 6px 12px;
@@ -106,7 +106,7 @@ input[type="file"]::file-selector-button {
   border-radius: 6px;
   background: var(--field);
   color: var(--fg);
-  font: 13px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font: inherit;
   cursor: pointer;
 }
 input[type="file"]::file-selector-button:hover { border-color: var(--accent); }
@@ -124,13 +124,16 @@ input[type="file"]::file-selector-button:hover { border-color: var(--accent); }
   margin: 10px 0;
   color: var(--muted);
   font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .08em;
+  text-transform: uppercase;
 }
 .or::before, .or::after { content: ""; flex: 1; border-top: 1px solid var(--border); }
 
-.status { min-height: 1em; color: var(--muted); font-size: 12px; }
+.status { min-height: 1em; color: var(--muted); }
 .status:empty { display: none; }
 
-footer { text-align: center; font-size: 12px; }
+footer { text-align: center; }
 
 /* Offscreen textarea used for the execCommand copy fallback. */
 #clipboardBuffer { position: absolute; top: 0; left: -9999px; width: 1px; height: 1px; }
