@@ -85,6 +85,16 @@ button.primary {
   font-weight: 600;
 }
 button.primary:hover { filter: brightness(1.08); }
+button.quiet {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  padding: 4px;
+  border-color: transparent;
+  background: none;
+  color: var(--accent);
+}
+button.quiet:hover { border-color: transparent; text-decoration: underline; }
 
 select, textarea, input[type="text"], input[type="email"] {
   width: 100%;

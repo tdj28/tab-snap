@@ -80,7 +80,7 @@ function downloadText(text, filename, mime){
   setTimeout(function(){ URL.revokeObjectURL(url); }, 10000);
 }
 
-function copyText(text){
+function copyText(text, statusId, message){
   function fallback(){
     var buffer = document.getElementById("clipboardBuffer");
     buffer.value = text;
@@ -91,7 +91,17 @@ function copyText(text){
     ? navigator.clipboard.writeText(text).catch(fallback)
     : Promise.resolve(fallback());
   return done.then(function(){
-    document.getElementById("getgone").textContent = "URLs copied!";
+    document.getElementById(statusId || "getgone").textContent = message || "URLs copied!";
+  });
+}
+
+// Copy just the active tab's URL (#2).
+function copyCurrentTab(){
+  chrome.tabs.query({'active': true, 'currentWindow': true}).then(function(tabs){
+    var url = tabs[0] ? tabUrl(tabs[0]) : "";
+    if (url) {
+      copyText(url, "copytab", "Copied!");
+    }
   });
 }
 
@@ -259,6 +269,7 @@ function handleFileSelect(evt) {
 
 document.addEventListener('DOMContentLoaded', function(){
   document.getElementById("getem").addEventListener('click', geturls);
+  document.getElementById("copytab").addEventListener('click', copyCurrentTab);
   document.getElementById("restore").addEventListener('submit', testResults);
   document.getElementById('file').addEventListener('change', handleFileSelect);
   // Open the options in their own tab rather than inside the small popup.
