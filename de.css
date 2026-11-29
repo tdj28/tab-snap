@@ -114,18 +114,18 @@ textarea {
   resize: vertical;
   font: 13px/1.4 ui-monospace, Consolas, "Cascadia Mono", Menlo, monospace;
 }
-input[type="file"] { width: 100%; color: var(--muted); }
-input[type="file"]::file-selector-button {
-  margin-right: 8px;
-  padding: 6px 12px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--field);
-  color: var(--fg);
-  font: inherit;
-  cursor: pointer;
+/* The file input is hidden; its label is the visible "Choose a CSV or text
+   file" button, since the native button text can't be changed. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
-input[type="file"]::file-selector-button:hover { border-color: var(--accent); }
+.visually-hidden:focus-visible + label { outline: 2px solid var(--accent); outline-offset: 1px; }
+label.secondary { margin: 0; }
 
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 

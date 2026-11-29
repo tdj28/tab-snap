@@ -403,6 +403,8 @@ function handleFileSelect(evt) {
     alert("Failed to load file");
     return;
   }
+  // Clear the input so picking the same file again still fires "change".
+  evt.target.value = "";
   f.text().then(function(contents){
     return openUrls(extractUrls(contents));
   }, function(){
