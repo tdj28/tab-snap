@@ -80,19 +80,36 @@ function downloadText(text, filename, mime){
   setTimeout(function(){ URL.revokeObjectURL(url); }, 10000);
 }
 
-function copyText(text, statusId, message){
+function writeClipboard(text){
   function fallback(){
     var buffer = document.getElementById("clipboardBuffer");
     buffer.value = text;
     buffer.select();
     document.execCommand("copy");
   }
-  var done = navigator.clipboard && navigator.clipboard.writeText
+  return navigator.clipboard && navigator.clipboard.writeText
     ? navigator.clipboard.writeText(text).catch(fallback)
     : Promise.resolve(fallback());
-  return done.then(function(){
+}
+
+function copyText(text, statusId, message){
+  return writeClipboard(text).then(function(){
     document.getElementById(statusId || "getgone").textContent = message || "URLs copied!";
   });
+}
+
+// A small button that copies `text` and says so for a moment.
+function copyButton(label, text){
+  var button = document.createElement("button");
+  button.type = "button";
+  button.textContent = label;
+  button.addEventListener("click", function(){
+    writeClipboard(text).then(function(){
+      button.textContent = "Copied!";
+      setTimeout(function(){ button.textContent = label; }, 1500);
+    });
+  });
+  return button;
 }
 
 // Copy just the active tab's URL (#2).
@@ -105,12 +122,41 @@ function copyCurrentTab(){
   });
 }
 
-// Replace the popup with the rendered list (the original screen behaviour).
-function writeScreen(html){
-  document.open();
-  document.write('<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Tab-Snap</title>' +
-                 '<link rel="stylesheet" href="de.css"></head><body class="output">' + html + '</body></html>');
-  document.close();
+// Replace the popup's contents with the list. "Copy all" copies the same text a
+// file export would hold; each entry has its own Copy button. Entries are
+// {html, copy} for a tab, or {line} for a group marker.
+function writeScreen(title, entries, allText){
+  var body = document.body;
+  body.className = "output";
+  body.textContent = "";
+
+  var head = document.createElement("div");
+  head.className = "output-head";
+  var h3 = document.createElement("h3");
+  h3.textContent = title;
+  head.append(h3, copyButton("Copy all", allText));
+  body.appendChild(head);
+
+  entries.forEach(function(e){
+    var row = document.createElement("div");
+    if (e.line) {
+      row.className = "group-line";
+      row.textContent = e.line;
+    } else {
+      row.className = "entry";
+      var content = document.createElement("div");
+      content.innerHTML = e.html;  // built only from escapeHtml()/link() output
+      row.append(content, copyButton("Copy", e.copy));
+    }
+    body.appendChild(row);
+  });
+
+  // Keep the fallback copy buffer, which the cleared body no longer has.
+  var buffer = document.createElement("textarea");
+  buffer.id = "clipboardBuffer";
+  buffer.setAttribute("aria-hidden", "true");
+  buffer.tabIndex = -1;
+  body.appendChild(buffer);
 }
 
 // Attach each tab's group (title, color, collapsed) when the window has any (#5).
@@ -161,7 +207,11 @@ function geturls(){
       tabs.map(function(tab){ return {title: tab.title || "", url: tabUrl(tab), group: tab.group || null}; })
           .filter(function(t){ return isExportable(t.url); }));
     var toFile = favorite2 == "file";
-    var html = "", text = "", ext = ".txt", mime = "text/plain";
+    var entries = [], text = "", ext = ".txt", mime = "text/plain";
+    function add(html, line){
+      entries.push({html: html, copy: line});
+      text += line + "\n";
+    }
 
     if (favorite1 == "clipa") {
       return copyText(urls.map(function(t){ return t.url + "\n"; }).join(""));
@@ -186,34 +236,29 @@ function geturls(){
     }
 
     if (favorite1 == "text") {
-      text = "URL list from " + headerDate(d) + "\n\n";
-      html = "<h3>URL list from " + escapeHtml(headerDate(d)) + "</h3>" +
-             "To copy this list, type [Ctrl] A, then type [Ctrl] C. <br/><br/>";
-      text += titledText(urls);
+      text = "URL list from " + headerDate(d) + "\n\n" + titledText(urls);
       urls.forEach(function(t){
-        if (t.groupStart) { html += "<b>" + escapeHtml(groupLine(t.group)) + "</b><br/><br/>"; }
-        html += "<b>" + escapeHtml(t.title) + "</b><br/>" + link(t.url) + "<br/><br/>";
-        if (t.groupEnd) { html += "<b>== End group ==</b><br/><br/>"; }
+        if (t.groupStart) { entries.push({line: groupLine(t.group)}); }
+        entries.push({html: "<b>" + escapeHtml(t.title) + "</b><br/>" + link(t.url),
+                      copy: t.title + ":\n" + t.url});
+        if (t.groupEnd) { entries.push({line: "== End group =="}); }
       });
     } else if (favorite1 == "simple") {
-      urls.forEach(function(t){
-        html += link(t.url) + "<br/>";
-        text += t.url + '\n';
-      });
+      urls.forEach(function(t){ add(link(t.url), t.url); });
     } else if (favorite1 == "csv1" || favorite1 == "csv2" || favorite1 == "csv3") {
       ext = ".csv";
       mime = "text/csv";
       var date = shortDate(d);
       urls.forEach(function(t){
         if (favorite1 == "csv1") {
-          html += '<b>' + escapeHtml(csvField(t.title)) + '</b>,"' + link(t.url) + '"<br/>';
-          text += csvField(t.title) + ',' + csvField(t.url) + '\n';
+          add('<b>' + escapeHtml(csvField(t.title)) + '</b>,"' + link(t.url) + '"',
+              csvField(t.title) + ',' + csvField(t.url));
         } else if (favorite1 == "csv2") {
-          html += escapeHtml(csvField(date)) + ', <b>' + escapeHtml(csvField(t.title)) + '</b>,"' + link(t.url) + '"<br/>';
-          text += csvField(date) + ',' + csvField(t.title) + ',' + csvField(t.url) + '\n';
+          add(escapeHtml(csvField(date)) + ', <b>' + escapeHtml(csvField(t.title)) + '</b>,"' + link(t.url) + '"',
+              csvField(date) + ',' + csvField(t.title) + ',' + csvField(t.url));
         } else {
-          html += escapeHtml(csvField(date)) + ', "' + link(t.url) + '"<br/>';
-          text += csvField(date) + ',' + csvField(t.url) + '\n';
+          add(escapeHtml(csvField(date)) + ', "' + link(t.url) + '"',
+              csvField(date) + ',' + csvField(t.url));
         }
       });
     } else {
@@ -223,7 +268,7 @@ function geturls(){
     if (toFile) {
       downloadText(text, fileName(d, ext), mime);
     } else {
-      writeScreen(html);
+      writeScreen("URL list from " + headerDate(d), entries, text);
     }
   });
 

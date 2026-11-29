@@ -154,5 +154,10 @@ input[type="file"]::file-selector-button:hover { border-color: var(--accent); }
 
 /* "to screen" output */
 body.output { padding: 12px; }
-body.output h3 { margin: 0 0 4px; font-size: 14px; }
+body.output h3 { margin: 0; font-size: inherit; }
 body.output a { word-break: break-all; }
+.output-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.entry { display: flex; align-items: flex-start; gap: 8px; padding: 6px 0; border-top: 1px solid var(--border); }
+.entry > div { flex: 1; min-width: 0; }
+.entry button { flex: none; padding: 2px 8px; }
+.group-line { padding: 8px 0 2px; border-top: 1px solid var(--border); color: var(--muted); font-weight: 600; }
