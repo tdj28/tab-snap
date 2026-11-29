@@ -2,94 +2,85 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Tab-Snap Options</title>
+<title>Tab-Snap settings</title>
+<link rel="icon" href="icon.svg">
 <link rel="stylesheet" href="de.css">
+<script src="shared.js" defer></script>
+<script src="options.js" defer></script>
 </head>
-<body class="options">
-<main id="content">
+<body class="page">
 
-<h1>Tab-Snap options</h1>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></symbol>
+</svg>
 
-<section class="card">
-  <h2>Output</h2>
-  <div class="field">
-    <label for="output1">Format</label>
-    <select id="output1">
-      <option value="clipa">copy simple to clipboard</option>
-      <option value="clipb">copy text to clipboard</option>
-      <option value="gmail">gmail (up to 22 tabs)</option>
-      <option value="gmail2">blank gmail with unlimited urls copied to clipboard</option>
-      <option value="text">date, title, plus url text</option>
-      <option value="simple">simple url text</option>
-      <option value="csv1">csv: title, url</option>
-      <option value="csv2">csv: date, title, url</option>
-      <option value="csv3">csv: date, url</option>
-    </select>
+<header class="page-head">
+  <div class="wrap">
+    <img src="icon.svg" alt="">
+    <h1>Tab-Snap</h1>
+    <span class="meta">Settings</span>
   </div>
-  <div class="field">
-    <label for="output2">Send to</label>
-    <select id="output2">
-      <option value="screen">to screen</option>
-      <option value="file">to file</option>
-    </select>
-  </div>
-  <div class="row"><span id="status" class="status"></span><button id="save" type="button">Save</button></div>
-</section>
+</header>
 
-<section class="card">
-  <h2>Gmail recipient (optional)</h2>
-  <form>
-    <label for="emailadded">Fill in the "To" field with</label>
-    <input type="email" name="emailadded" id="emailadded" autocomplete="email">
-    <div class="row"><span id="status2" class="status"></span><button id="save2" type="button">Save</button></div>
-  </form>
-</section>
+<main class="wrap page-main">
 
-<section class="card">
-  <h2>Formats</h2>
-  <dl>
-    <dt>copy</dt>
-    <dd>"copy simple" copies only the URLs to the clipboard; "copy text" copies titles and URLs.</dd>
-    <dt>text</dt>
-    <dd>Plain text with page titles and URLs.</dd>
-    <dt>simple</dt>
-    <dd>Just the URLs.</dd>
-    <dt>csv</dt>
-    <dd>Opens in Excel and other spreadsheet or database applications.</dd>
-    <dt>gmail</dt>
-    <dd>The first option opens a pre-filled compose window, limited to about 22 tabs by Gmail.
-        The second opens a blank compose window and copies any number of titles and URLs to the
-        clipboard, ready to paste into the message body.</dd>
-  </dl>
-</section>
+  <section class="panel" aria-labelledby="export-heading">
+    <div class="panel-head">
+      <h2 id="export-heading">Saving tabs</h2>
+      <p>What the main button in the popup does. You can also change these in the popup.</p>
+    </div>
+    <fieldset class="choices" id="formats">
+      <legend class="label">Format</legend>
+    </fieldset>
+    <fieldset class="choices" id="destinations">
+      <legend class="label">Send to</legend>
+    </fieldset>
+  </section>
 
-<section class="card">
-  <h2>Output</h2>
-  <p>Not used for the clipboard and Gmail formats.</p>
-  <dl>
-    <dt>screen</dt>
-    <dd>Shows the list in the popup, with buttons to copy the whole list or a single entry.</dd>
-    <dt>file</dt>
-    <dd>Saves a file named after the date, with the prefix "Tab_Snap" and the extension ".csv"
-        for csv formats or ".txt" for text formats.</dd>
-  </dl>
-</section>
+  <section class="panel" aria-labelledby="gmail-heading">
+    <div class="panel-head">
+      <h2 id="gmail-heading">Gmail</h2>
+      <p>Used when sending to Gmail.</p>
+    </div>
+    <label class="field" for="email"><span>Recipient (optional)</span>
+      <input type="email" id="email" autocomplete="email" placeholder="name@example.com">
+    </label>
+  </section>
 
-<section class="card">
-  <h2>Restoring</h2>
-  <dl>
-    <dt>URLs</dt>
-    <dd>Paste or open any text or csv file. Every http, https and file URL in it is opened, except ones already open in the window.</dd>
-    <dt>file:// links</dt>
-    <dd>Turn on "Allow access to file URLs" for Tab-Snap on the extensions page first.</dd>
-    <dt>Tab groups</dt>
-    <dd>Text exports mark grouped tabs with <code>== Group: Name (color) ==</code> and <code>== End group ==</code> lines. Tabs between them are put back into the group.</dd>
-    <dt>POST</dt>
-    <dd>Write <code>POST https://example.com/form?field=value</code> to send the query parameters as a form POST to <code>https://example.com/form</code> instead of opening the URL.</dd>
-  </dl>
-</section>
+  <section class="panel" aria-labelledby="open-heading">
+    <div class="panel-head">
+      <h2 id="open-heading">Opening tabs</h2>
+      <p>Paste links into the popup, or load a file saved by Tab-Snap.</p>
+    </div>
+    <dl class="help">
+      <div>
+        <dt>Links and files</dt>
+        <dd>Every http, https and ftp link in the text is opened, except ones already open in the window. Any text or CSV file works, not just Tab-Snap's own.</dd>
+      </div>
+      <div>
+        <dt>Tab groups</dt>
+        <dd>The "Titles and URLs" format marks grouped tabs with <code>== Group: Name (color) ==</code> and <code>== End group ==</code> lines. Links between them are put back into a group with the same name and color.</dd>
+      </div>
+      <div>
+        <dt>POST requests</dt>
+        <dd>A line like <code>POST https://example.com/form?field=value</code> sends the query as a form POST to <code>https://example.com/form</code> instead of opening the link.</dd>
+      </div>
+      <div>
+        <dt>file:// links</dt>
+        <dd>Turn on "Allow access to file URLs" for Tab-Snap on the extensions page first.</dd>
+      </div>
+      <div>
+        <dt>Paste button</dt>
+        <dd>The first time you use it, the browser asks to let Tab-Snap read the clipboard. Pressing Ctrl+V in the box works without that.</dd>
+      </div>
+    </dl>
+  </section>
 
+  <p class="page-foot meta">Tab-Snap <span id="version"></span></p>
 </main>
-<script src="options.js"></script>
+
+<div id="toast" class="toast" role="status" aria-live="polite">
+  <svg class="i"><use href="#i-check"/></svg><span>Saved</span>
+</div>
 </body>
 </html>

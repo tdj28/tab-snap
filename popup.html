@@ -5,33 +5,107 @@
 <meta charset="utf-8">
 <title>Tab-Snap</title>
 <link rel="stylesheet" href="de.css">
-<script src="popup.js"></script>
+<script src="shared.js" defer></script>
+<script src="popup.js" defer></script>
 </head>
 <body class="popup">
-<main id="content">
 
-<section class="card">
-  <h2>Snapshot</h2>
-  <button id="getem" class="primary" type="button"><span id="getgone">Get URLs of this window</span></button>
-  <button id="copytab" class="secondary" type="button">Copy this tab's URL</button>
-</section>
+<!-- Icons adapted from Feather (https://feathericons.com, MIT License). -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24"><path d="M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/><path d="M22 6l-10 7L2 6"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></symbol>
+  <symbol id="i-paste" viewBox="0 0 24 24"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M13 2v7h7"/></symbol>
+  <symbol id="i-open" viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14L21 3"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></symbol>
+</svg>
 
-<section class="card">
-  <h2>Restore</h2>
-  <form id="restore">
-    <label for="inputbox">Paste a list of URLs</label>
-    <textarea id="inputbox" name="inputbox" spellcheck="false" placeholder="https://example.com/"></textarea>
-    <div class="row"><button id="button1" type="submit">Open list</button></div>
-  </form>
-  <div class="or">or</div>
-  <input type="file" id="file" name="file" class="visually-hidden" accept=".txt,.csv,text/plain,text/csv">
-  <label for="file" class="secondary">Choose a CSV or text file</label>
-  <output id="list" class="status"></output>
-</section>
+<div id="home">
+  <header class="bar">
+    <span class="brand"><img src="icon.svg" alt="">Tab-Snap</span>
+    <button id="options" class="icon-btn" type="button" title="Settings" aria-label="Settings">
+      <svg class="i"><use href="#i-settings"/></svg>
+    </button>
+  </header>
 
-<footer><a id="options" class="secondary" href="options.html">Options</a></footer>
+  <main>
+    <section class="section" aria-labelledby="save-heading">
+      <div class="section-head">
+        <h2 id="save-heading" class="label">Save this window</h2>
+        <span id="tabcount" class="meta"></span>
+      </div>
+      <div class="pair">
+        <label class="field"><span>Format</span>
+          <span class="select"><select id="format"></select></span>
+        </label>
+        <label class="field"><span>Send to</span>
+          <span class="select"><select id="destination"></select></span>
+        </label>
+      </div>
+      <div class="stack">
+        <button id="export" class="btn primary block large" type="button">
+          <svg class="i"><use id="export-icon" href="#i-list"/></svg><span id="export-label">Save tabs</span>
+        </button>
+        <button id="copytab" class="btn block" type="button">
+          <svg class="i"><use href="#i-link"/></svg><span>Copy this tab's link</span>
+        </button>
+      </div>
+      <p id="export-status" class="status" role="status"></p>
+    </section>
 
-</main>
+    <section class="section" aria-labelledby="open-heading">
+      <div class="section-head">
+        <h2 id="open-heading" class="label">Open tabs</h2>
+        <span id="found" class="meta"></span>
+      </div>
+      <form id="restore" class="stack">
+        <label for="inputbox" class="visually-hidden">Links to open</label>
+        <textarea id="inputbox" name="inputbox" spellcheck="false"
+                  placeholder="Paste links, or drop a list saved by Tab-Snap"></textarea>
+        <div class="actions">
+          <button id="paste" class="btn" type="button" title="Paste from the clipboard">
+            <svg class="i"><use href="#i-paste"/></svg><span>Paste</span>
+          </button>
+          <input type="file" id="file" class="visually-hidden" accept=".txt,.csv,text/plain,text/csv">
+          <label for="file" class="btn" title="Load a .txt or .csv file">
+            <svg class="i"><use href="#i-file"/></svg><span>File…</span>
+          </label>
+          <button id="open" class="btn primary grow" type="submit" title="Ctrl+Enter" disabled>
+            <svg class="i"><use href="#i-open"/></svg><span id="open-label">Open tabs</span>
+          </button>
+        </div>
+      </form>
+      <p id="list" class="status" role="status"></p>
+    </section>
+  </main>
+</div>
+
+<div id="results" hidden>
+  <header class="bar">
+    <button id="back" class="icon-btn back" type="button" title="Back (Esc)" aria-label="Back">
+      <svg class="i"><use href="#i-back"/></svg>
+    </button>
+    <div class="heading">
+      <strong id="results-title"></strong>
+      <span id="results-meta" class="meta"></span>
+    </div>
+  </header>
+  <div class="toolbar">
+    <button id="copyall" class="btn primary" type="button">
+      <svg class="i"><use href="#i-copy"/></svg><span>Copy all</span>
+    </button>
+    <button id="download" class="btn" type="button">
+      <svg class="i"><use href="#i-download"/></svg><span>Download</span>
+    </button>
+  </div>
+  <ol id="entries" class="entries"></ol>
+</div>
+
 <textarea id="clipboardBuffer" aria-hidden="true" tabindex="-1"></textarea>
 </body>
 </html>

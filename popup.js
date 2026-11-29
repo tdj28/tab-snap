@@ -1,44 +1,9 @@
-//<!-- yalllinks, an example of a google chrome extension -->
-//<!-- (C) Timothy Jones, October 2013 -->
-//<!-- GNU Public license applies -->
+// Tab-Snap popup. (C) Timothy Jones, October 2013. GNU Public license applies.
+// Formats, destinations and saved preferences live in shared.js.
 
-//back = chrome.extension.getBackgroundPage();
+function $(id){ return document.getElementById(id); }
 
-var myCsv='';
-var contents;
-var openthistab=false;
-var openthese=[];
-
-var MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
-var WEEKDAYS = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
-
-// Snapshot of the current time, in the same pieces the output formats use.
-function snapTime(){
-  var t = new Date();
-  var minutes = t.getMinutes();
-  if (minutes < 10) { minutes = "0" + minutes; }
-  return {
-    wday: WEEKDAYS[t.getDay()],
-    month: MONTHS[t.getMonth()],
-    day: t.getDate(),
-    year: t.getFullYear(),
-    hours: t.getHours() % 12 || 12,  // 12-hour clock to go with AM/PM
-    minutes: minutes,
-    ampm: t.getHours() > 11 ? "PM" : "AM"
-  };
-}
-
-function headerDate(d){
-  return d.wday + ", " + d.month + ". " + d.day + " " + d.year + " " + d.hours + ":" + d.minutes + " " + d.ampm;
-}
-
-function shortDate(d){
-  return d.month + ". " + d.day + " " + d.year;
-}
-
-function fileName(d, ext){
-  return "Tab_Snap_" + d.wday + "_" + d.month + "_" + d.day + "_" + d.year + "_" + d.hours + "_" + d.minutes + "_" + d.ampm + ext;
-}
+// ---------- Tabs ----------
 
 // Tabs that have not finished loading (e.g. restored or in a collapsed group)
 // can report their address in pendingUrl instead of url.
@@ -49,114 +14,7 @@ function tabUrl(tab){
 function isExportable(url){
   if (!url) { return false; }
   var scheme = url.split(":")[0];
-  return scheme != "chrome" && scheme != "chrome-extension";
-}
-
-function escapeHtml(s){
-  return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
-                  .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
-}
-
-// RFC 4180: wrap in quotes and double any embedded quotes.
-function csvField(s){
-  return '"' + String(s).replace(/"/g, '""') + '"';
-}
-
-function link(url){
-  return '<a href="' + escapeHtml(url) + '">' + escapeHtml(url) + '</a>';
-}
-
-// Save text through a Blob URL. The old data: URI + encodeURI approach cut the
-// file off at the first "#" in any title or URL.
-function downloadText(text, filename, mime){
-  var blob = new Blob([text], {type: mime + ";charset=utf-8"});
-  var url = URL.createObjectURL(blob);
-  var a = document.createElement("a");
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(function(){ URL.revokeObjectURL(url); }, 10000);
-}
-
-function writeClipboard(text){
-  function fallback(){
-    var buffer = document.getElementById("clipboardBuffer");
-    buffer.value = text;
-    buffer.select();
-    document.execCommand("copy");
-  }
-  return navigator.clipboard && navigator.clipboard.writeText
-    ? navigator.clipboard.writeText(text).catch(fallback)
-    : Promise.resolve(fallback());
-}
-
-function copyText(text, statusId, message){
-  return writeClipboard(text).then(function(){
-    document.getElementById(statusId || "getgone").textContent = message || "URLs copied!";
-  });
-}
-
-// A small button that copies `text` and says so for a moment.
-function copyButton(label, text){
-  var button = document.createElement("button");
-  button.type = "button";
-  button.textContent = label;
-  button.addEventListener("click", function(){
-    writeClipboard(text).then(function(){
-      button.textContent = "Copied!";
-      setTimeout(function(){ button.textContent = label; }, 1500);
-    });
-  });
-  return button;
-}
-
-// Copy just the active tab's URL (#2).
-function copyCurrentTab(){
-  chrome.tabs.query({'active': true, 'currentWindow': true}).then(function(tabs){
-    var url = tabs[0] ? tabUrl(tabs[0]) : "";
-    if (url) {
-      copyText(url, "copytab", "Copied!");
-    }
-  });
-}
-
-// Replace the popup's contents with the list. "Copy all" copies the same text a
-// file export would hold; each entry has its own Copy button. Entries are
-// {html, copy} for a tab, or {line} for a group marker.
-function writeScreen(title, entries, allText){
-  var body = document.body;
-  body.className = "output";
-  body.textContent = "";
-
-  var head = document.createElement("div");
-  head.className = "output-head";
-  var h3 = document.createElement("h3");
-  h3.textContent = title;
-  head.append(h3, copyButton("Copy all", allText));
-  body.appendChild(head);
-
-  entries.forEach(function(e){
-    var row = document.createElement("div");
-    if (e.line) {
-      row.className = "group-line";
-      row.textContent = e.line;
-    } else {
-      row.className = "entry";
-      var content = document.createElement("div");
-      content.innerHTML = e.html;  // built only from escapeHtml()/link() output
-      row.append(content, copyButton("Copy", e.copy));
-    }
-    body.appendChild(row);
-  });
-
-  // Keep the fallback copy buffer, which the cleared body no longer has.
-  var buffer = document.createElement("textarea");
-  buffer.id = "clipboardBuffer";
-  buffer.setAttribute("aria-hidden", "true");
-  buffer.tabIndex = -1;
-  body.appendChild(buffer);
+  return scheme != "chrome" && scheme != "chrome-extension" && scheme != "edge";
 }
 
 // Attach each tab's group (title, color, collapsed) when the window has any (#5).
@@ -182,113 +40,269 @@ function markGroupRuns(urls){
   return urls;
 }
 
+// The exportable tabs of this window as {title, url, group}, plus every URL
+// that is open (used to skip links that are already open when restoring).
+function loadWindow(){
+  return chrome.tabs.query({currentWindow: true}).then(withGroups).then(function(tabs){
+    return {
+      open: tabs.map(tabUrl),
+      urls: markGroupRuns(tabs
+        .map(function(tab){ return {title: tab.title || "", url: tabUrl(tab), group: tab.group || null}; })
+        .filter(function(t){ return isExportable(t.url); }))
+    };
+  });
+}
+
+// ---------- Export ----------
+
 function groupLine(g){
   return "== Group: " + (g.title || "") + " (" + g.color + (g.collapsed ? ", collapsed" : "") + ") ==";
 }
 
-// "Title:\nURL" entries, with group marker lines around grouped tabs.
-function titledText(urls){
-  return urls.map(function(t){
-    return (t.groupStart ? groupLine(t.group) + "\n\n" : "") +
-           t.title + ':\n' + t.url + '\n\n' +
-           (t.groupEnd ? "== End group ==\n\n" : "");
-  }).join("");
-}
-
-function geturls(){
-
-  var favorite1 = localStorage["output_choice1"] || "text";
-  var favorite2 = localStorage["output_choice2"] || "screen";
-  var emailadd = localStorage["output_emailadd"] || "";
-
-  chrome.tabs.query({'currentWindow': true}).then(withGroups).then(function(tabs){
-    var d = snapTime();
-    var urls = markGroupRuns(
-      tabs.map(function(tab){ return {title: tab.title || "", url: tabUrl(tab), group: tab.group || null}; })
-          .filter(function(t){ return isExportable(t.url); }));
-    var toFile = favorite2 == "file";
-    var entries = [], text = "", ext = ".txt", mime = "text/plain";
-    function add(html, line){
-      entries.push({html: html, copy: line});
-      text += line + "\n";
+// Build the export text for a format, plus the items the results view shows.
+// The "text" format gets a dated heading and tab group marker lines (#5).
+function buildExport(format, urls, d){
+  var f = FORMATS[format], date = shortDate(d), markers = format == "text";
+  var items = [], body = "";
+  urls.forEach(function(t){
+    var line = f.line(t, date);
+    if (markers && t.groupStart) {
+      items.push({group: t.group});
+      body += groupLine(t.group) + "\n\n";
     }
-
-    if (favorite1 == "clipa") {
-      return copyText(urls.map(function(t){ return t.url + "\n"; }).join(""));
-    }
-
-    if (favorite1 == "clipb" || favorite1 == "gmail2") {
-      var body = titledText(urls);
-      if (favorite1 == "clipb") {
-        return copyText("URL list from " + headerDate(d) + "\n\n" + body);
-      }
-      return copyText(body).then(function(){
-        chrome.tabs.create({url: gmailUrl(emailadd, d, "")});
-      });
-    }
-
-    if (favorite1 == "gmail") {
-      var gbody = urls.map(function(t){
-        return encodeURIComponent(t.url) + "+" + encodeURIComponent("\n\n") + "+";
-      }).join("");
-      chrome.tabs.create({url: gmailUrl(emailadd, d, gbody)});
-      return;
-    }
-
-    if (favorite1 == "text") {
-      text = "URL list from " + headerDate(d) + "\n\n" + titledText(urls);
-      urls.forEach(function(t){
-        if (t.groupStart) { entries.push({line: groupLine(t.group)}); }
-        entries.push({html: "<b>" + escapeHtml(t.title) + "</b><br/>" + link(t.url),
-                      copy: t.title + ":\n" + t.url});
-        if (t.groupEnd) { entries.push({line: "== End group =="}); }
-      });
-    } else if (favorite1 == "simple") {
-      urls.forEach(function(t){ add(link(t.url), t.url); });
-    } else if (favorite1 == "csv1" || favorite1 == "csv2" || favorite1 == "csv3") {
-      ext = ".csv";
-      mime = "text/csv";
-      var date = shortDate(d);
-      urls.forEach(function(t){
-        if (favorite1 == "csv1") {
-          add('<b>' + escapeHtml(csvField(t.title)) + '</b>,"' + link(t.url) + '"',
-              csvField(t.title) + ',' + csvField(t.url));
-        } else if (favorite1 == "csv2") {
-          add(escapeHtml(csvField(date)) + ', <b>' + escapeHtml(csvField(t.title)) + '</b>,"' + link(t.url) + '"',
-              csvField(date) + ',' + csvField(t.title) + ',' + csvField(t.url));
-        } else {
-          add(escapeHtml(csvField(date)) + ', "' + link(t.url) + '"',
-              csvField(date) + ',' + csvField(t.url));
-        }
-      });
-    } else {
-      return;
-    }
-
-    if (toFile) {
-      downloadText(text, fileName(d, ext), mime);
-    } else {
-      writeScreen("URL list from " + headerDate(d), entries, text);
+    items.push({tab: t, copy: line});
+    body += line + (markers ? "\n\n" : "\n");
+    if (markers && t.groupEnd) {
+      items.push({end: true});
+      body += "== End group ==\n\n";
     }
   });
-
-}  //ends getURLs
-
-function gmailUrl(emailadd, d, body){
-  return "https://mail.google.com/mail/?view=cm&fs=1&tf=1&source=mailto&to=" + encodeURIComponent(emailadd) +
-         "&su=" + encodeURIComponent("URL List from " + headerDate(d)) + "&body=" + body;
+  return {
+    text: (markers ? "URL list from " + headerDate(d) + "\n\n" : "") + body,
+    emailBody: body,
+    items: items,
+    count: urls.length,
+    fileName: fileName(d, f.ext),
+    mime: f.mime
+  };
 }
+
+// Save text through a Blob URL. A data: URI + encodeURI cut the file off at
+// the first "#" in any title or URL.
+function downloadText(text, filename, mime){
+  var blob = new Blob([text], {type: mime + ";charset=utf-8"});
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(url); }, 10000);
+}
+
+function writeClipboard(text){
+  function fallback(){
+    var buffer = $("clipboardBuffer");
+    buffer.value = text;
+    buffer.select();
+    document.execCommand("copy");
+  }
+  return navigator.clipboard && navigator.clipboard.writeText
+    ? navigator.clipboard.writeText(text).catch(fallback)
+    : Promise.resolve(fallback());
+}
+
+// Gmail drafts take the body in the URL, which only holds so much; longer
+// lists go to the clipboard and the draft opens empty.
+var GMAIL_URL_LIMIT = 2000;
+
+function gmailUrl(email, d, body){
+  return "https://mail.google.com/mail/?view=cm&fs=1&tf=1&source=mailto" +
+         "&to=" + encodeURIComponent(email) +
+         "&su=" + encodeURIComponent("URL list from " + headerDate(d)) +
+         (body ? "&body=" + encodeURIComponent(body) : "");
+}
+
+function emailTabs(out, email, d){
+  var url = gmailUrl(email, d, out.emailBody);
+  if (url.length <= GMAIL_URL_LIMIT) {
+    chrome.tabs.create({url: url});
+    return;
+  }
+  // Say so before the new tab takes focus and closes the popup.
+  writeClipboard(out.emailBody).then(function(){
+    flash($("export"), "List copied, opening Gmail…");
+    setTimeout(function(){ chrome.tabs.create({url: gmailUrl(email, d, "")}); }, 900);
+  });
+}
+
+// Show a check mark and a short confirmation on a button for a moment.
+function flash(button, message){
+  var label = button.querySelector("span");
+  var use = button.querySelector("use");
+  if (!button._restore) {
+    var oldText = label && label.textContent, oldIcon = use && use.getAttribute("href");
+    button._restore = function(){
+      if (label) { label.textContent = oldText; }
+      if (use) { use.setAttribute("href", oldIcon); }
+      button.classList.remove("done");
+      button._restore = null;
+    };
+  }
+  if (label && message) { label.textContent = message; }
+  if (use) { use.setAttribute("href", "#i-check"); }
+  button.classList.add("done");
+  clearTimeout(button._timer);
+  button._timer = setTimeout(button._restore, 1600);
+}
+
+function setExportStatus(message){
+  $("export-status").textContent = message || "";
+}
+
+var windowTabs = null;  // filled in by loadWindow() when the popup opens
+
+function updateExportButton(){
+  var prefs = readPrefs();
+  var dest = DESTINATIONS[prefs.destination];
+  var n = windowTabs ? windowTabs.urls.length : null;
+  var button = $("export");
+  if (button._restore) { button._restore(); }
+  $("export-icon").setAttribute("href", "#i-" + dest.icon);
+  $("export-label").textContent = n === null ? dest.verb + " tabs" :
+                                  n ? dest.verb + " " + plural(n, "tab") : "No tabs to save";
+  button.disabled = n === 0;
+}
+
+function exportTabs(){
+  var prefs = readPrefs();
+  setExportStatus("");
+  loadWindow().then(function(win){
+    windowTabs = win;
+    var d = snapTime();
+    var out = buildExport(prefs.format, win.urls, d);
+    if (!out.count) {
+      updateExportButton();
+      return;
+    }
+    if (prefs.destination == "screen") {
+      showResults(out, prefs, d);
+    } else if (prefs.destination == "clipboard") {
+      writeClipboard(out.text).then(function(){ flash($("export"), "Copied " + plural(out.count, "tab")); });
+    } else if (prefs.destination == "file") {
+      downloadText(out.text, out.fileName, out.mime);
+      flash($("export"), "Downloaded");
+      setExportStatus("Saved as " + out.fileName);
+    } else if (prefs.destination == "gmail") {
+      emailTabs(out, prefs.email, d);
+    }
+  });
+}
+
+// Copy just the active tab's URL (#2).
+function copyCurrentTab(){
+  chrome.tabs.query({active: true, currentWindow: true}).then(function(tabs){
+    var url = tabs[0] ? tabUrl(tabs[0]) : "";
+    if (url) {
+      writeClipboard(url).then(function(){ flash($("copytab"), "Link copied"); });
+    }
+  });
+}
+
+// ---------- Results view ----------
+
+var GROUP_COLORS = ["grey", "blue", "red", "yellow", "green", "pink", "purple", "cyan", "orange"];
+var shown = null;
+
+function svgIcon(name){
+  var ns = "http://www.w3.org/2000/svg";
+  var svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("class", "i");
+  svg.setAttribute("aria-hidden", "true");
+  var use = document.createElementNS(ns, "use");
+  use.setAttribute("href", "#i-" + name);
+  svg.appendChild(use);
+  return svg;
+}
+
+function el(tag, className, text){
+  var node = document.createElement(tag);
+  if (className) { node.className = className; }
+  if (text != null) { node.textContent = text; }
+  return node;
+}
+
+// Stand-in title for a tab that has none (e.g. one that has not loaded yet).
+function hostOf(url){
+  try { return new URL(url).hostname || url; } catch (e) { return url; }
+}
+
+function renderItem(item){
+  if (item.group) {
+    var g = item.group;
+    var head = el("li", "group");
+    var dot = el("span", "dot");
+    if (GROUP_COLORS.indexOf(g.color) != -1) { dot.style.setProperty("--dot", "var(--g-" + g.color + ")"); }
+    head.append(dot, el("span", "", g.title || "Unnamed group"));
+    if (g.collapsed) { head.append(el("span", "meta", "collapsed")); }
+    return head;
+  }
+  if (item.end) {
+    var end = el("li", "group-end");
+    end.setAttribute("aria-hidden", "true");
+    return end;
+  }
+  var t = item.tab;
+  var row = el("li", "entry");
+  var text = el("div", "entry-text");
+  var link = el("a", "entry-url", t.url);
+  link.href = t.url;
+  link.title = t.url;
+  link.target = "_blank";
+  link.rel = "noreferrer";
+  text.append(el("span", "entry-title", t.title || hostOf(t.url)), link);
+  var copy = el("button", "icon-btn");
+  copy.type = "button";
+  copy.title = "Copy";
+  copy.setAttribute("aria-label", "Copy " + (t.title || t.url));
+  copy.appendChild(svgIcon("copy"));
+  copy.addEventListener("click", function(){
+    writeClipboard(item.copy).then(function(){ flash(copy); });
+  });
+  row.append(text, copy);
+  return row;
+}
+
+function showResults(out, prefs, d){
+  shown = out;
+  $("results-title").textContent = plural(out.count, "tab");
+  $("results-meta").textContent = FORMATS[prefs.format].label + " · " + headerDate(d);
+  var list = $("entries");
+  list.textContent = "";
+  out.items.forEach(function(item){ list.appendChild(renderItem(item)); });
+  $("home").hidden = true;
+  $("results").hidden = false;
+  $("back").focus();
+}
+
+function hideResults(){
+  $("results").hidden = true;
+  $("home").hidden = false;
+  $("export").focus();
+}
+
+// ---------- Open tabs ----------
 
 // Schemes the restore side will open. file: needs the user to turn on
 // "Allow access to file URLs" for the extension (see #6).
 var OPENABLE = ["http", "https", "ftp", "file"];
 
-// Tab group marker lines written by the text formats (#5), e.g.
+// Tab group marker lines written by the text format (#5), e.g.
 //   == Group: Research (blue, collapsed) ==
 //   == End group ==
 var GROUP_START = /^== Group: (.*) \((\w+)(, collapsed)?\) ==$/;
 var GROUP_END = /^== End group ==$/;
-var GROUP_COLORS = ["grey", "blue", "red", "yellow", "green", "pink", "purple", "cyan", "orange"];
 
 // Pull every URL-looking token out of pasted text or a saved text/csv file,
 // remembering which tab group (if any) each one was listed under.
@@ -322,8 +336,24 @@ function extractUrls(contents){
   return found;
 }
 
-function showStatus(message){
-  document.getElementById("list").textContent = message;
+// A POST is a new request every time, so it is never skipped as "already open".
+function newEntries(entries, open){
+  return entries.filter(function(e){ return e.post || open.indexOf(e.url) == -1; });
+}
+
+function showStatus(message, tone){
+  var status = $("list");
+  status.textContent = message || "";
+  status.classList.toggle("warn", tone == "warn");
+}
+
+function updateOpenButton(){
+  var entries = extractUrls($("inputbox").value);
+  var fresh = newEntries(entries, windowTabs ? windowTabs.open : []).length;
+  var already = entries.length - fresh;
+  $("open-label").textContent = fresh ? "Open " + plural(fresh, "tab") : "Open tabs";
+  $("open").disabled = !fresh;
+  $("found").textContent = already ? plural(already, "link") + " already open" : "";
 }
 
 // Put restored tabs back into their groups. Needs the tabGroups API.
@@ -350,10 +380,8 @@ function regroup(created){
 
 // Open each URL that is not already open in this window.
 function openUrls(entries){
-  return chrome.tabs.query({'currentWindow': true}).then(function(tabs){
-    var open = tabs.map(function(tab){ return tab.url || tab.pendingUrl; });
-    // A POST is a new request every time, so it is never skipped as "already open".
-    var toOpen = entries.filter(function(e){ return e.post || open.indexOf(e.url) == -1; });
+  return chrome.tabs.query({currentWindow: true}).then(function(tabs){
+    var toOpen = newEntries(entries, tabs.map(tabUrl));
     var isFile = function(e){ return /^file:/i.test(e.url); };
     var access = toOpen.some(isFile) ? chrome.extension.isAllowedFileSchemeAccess() : Promise.resolve(true);
 
@@ -362,26 +390,26 @@ function openUrls(entries){
       if (!allowed) {
         skipped = toOpen.filter(isFile).length;
         toOpen = toOpen.filter(function(e){ return !isFile(e); });
-        showStatus("Skipped " + skipped + " file:// link(s). To open them, enable \"Allow access to file URLs\" " +
-                   "for Tab-Snap on the extensions page (chrome://extensions).");
+        showStatus("Skipped " + plural(skipped, "file:// link") + ". To open them, turn on " +
+                   "\"Allow access to file URLs\" for Tab-Snap on the extensions page.", "warn");
       }
       if (toOpen.length == 0) {
-        if (!skipped) { showStatus("No new URLs to open."); }
+        if (!skipped) { showStatus("These links are already open."); }
         return;
       }
       // Open in the background so the popup stays alive while the tabs are
-      // grouped, then switch to the last one as before.
+      // grouped, then switch to the last one.
       return Promise.all(toOpen.map(function(entry){
         var url = entry.post ? chrome.runtime.getURL("post.html") + "#" + encodeURIComponent(entry.url) : entry.url;
         return chrome.tabs.create({url: url, active: false}).then(function(tab){
           return {entry: entry, tab: tab};
         }, function(err){
-          showStatus("Could not open " + entry.url + ": " + err.message);
+          showStatus("Could not open " + entry.url + ": " + err.message, "warn");
           return {entry: entry, tab: null};
         });
       })).then(function(created){
         return regroup(created).catch(function(err){
-          showStatus("Tabs opened, but could not restore groups: " + err.message);
+          showStatus("Tabs opened, but could not restore groups: " + err.message, "warn");
         }).then(function(){
           var last = created.filter(function(c){ return c.tab; }).pop();
           // Keep the popup open when it is showing a message.
@@ -392,36 +420,122 @@ function openUrls(entries){
   });
 }
 
-function testResults(evt){
-  if (evt) { evt.preventDefault(); }
-  openUrls(extractUrls(document.getElementById("inputbox").value));
+function insertText(text){
+  var box = $("inputbox");
+  box.value = box.value.trim() ? box.value.replace(/\s*$/, "\n") + text : text;
+  box.focus();
+  updateOpenButton();
 }
 
-function handleFileSelect(evt) {
-  var f = evt.target.files[0];
-  if (!f) {
-    alert("Failed to load file");
-    return;
-  }
-  // Clear the input so picking the same file again still fires "change".
-  evt.target.value = "";
-  f.text().then(function(contents){
-    return openUrls(extractUrls(contents));
+function loadFile(file){
+  if (!file) { return; }
+  file.text().then(function(contents){
+    $("inputbox").value = contents;
+    updateOpenButton();
+    var n = extractUrls(contents).length;
+    showStatus("Loaded " + file.name + " (" + plural(n, "link") + ").");
   }, function(){
-    alert("Failed to load file");
+    showStatus("Could not read " + file.name + ".", "warn");
   });
 }
 
-
-
-document.addEventListener('DOMContentLoaded', function(){
-  document.getElementById("getem").addEventListener('click', geturls);
-  document.getElementById("copytab").addEventListener('click', copyCurrentTab);
-  document.getElementById("restore").addEventListener('submit', testResults);
-  document.getElementById('file').addEventListener('change', handleFileSelect);
-  // Open the options in their own tab rather than inside the small popup.
-  document.getElementById("options").addEventListener('click', function(evt){
-    evt.preventDefault();
-    chrome.runtime.openOptionsPage();
+// Reading the clipboard needs the optional "clipboardRead" permission. Chrome
+// asks for it the first time; Ctrl+V in the box always works without it.
+function pasteFromClipboard(){
+  var ask = chrome.permissions && chrome.permissions.request
+    ? chrome.permissions.request({permissions: ["clipboardRead"]})
+    : Promise.resolve(true);
+  ask.then(function(granted){
+    if (!granted) { throw new Error("not allowed"); }
+    return navigator.clipboard.readText();
+  }).then(function(text){
+    if (text) { insertText(text); showStatus(""); }
+    else { showStatus("The clipboard is empty."); }
+  }).catch(function(){
+    $("inputbox").focus();
+    showStatus("Couldn't read the clipboard. Press Ctrl+V in the box instead.", "warn");
   });
-});
+}
+
+// ---------- Wiring ----------
+
+function fillSelect(select, options, value){
+  Object.keys(options).forEach(function(key){
+    var option = el("option", "", options[key].label);
+    option.value = key;
+    select.appendChild(option);
+  });
+  select.value = value;
+}
+
+(function init(){
+  var prefs = readPrefs();
+  fillSelect($("format"), FORMATS, prefs.format);
+  fillSelect($("destination"), DESTINATIONS, prefs.destination);
+  ["format", "destination"].forEach(function(name){
+    $(name).addEventListener("change", function(evt){
+      savePref(name, evt.target.value);
+      setExportStatus("");
+      updateExportButton();
+    });
+  });
+
+  $("export").addEventListener("click", exportTabs);
+  $("copytab").addEventListener("click", copyCurrentTab);
+  $("options").addEventListener("click", function(){ chrome.runtime.openOptionsPage(); });
+
+  $("back").addEventListener("click", hideResults);
+  $("copyall").addEventListener("click", function(){
+    writeClipboard(shown.text).then(function(){ flash($("copyall"), "Copied"); });
+  });
+  $("download").addEventListener("click", function(){
+    downloadText(shown.text, shown.fileName, shown.mime);
+    flash($("download"), "Downloaded");
+  });
+  document.addEventListener("keydown", function(evt){
+    if (evt.key == "Escape" && !$("results").hidden) {
+      evt.preventDefault();
+      hideResults();
+    }
+  });
+
+  var box = $("inputbox");
+  box.addEventListener("input", function(){ showStatus(""); updateOpenButton(); });
+  box.addEventListener("keydown", function(evt){
+    if (evt.key == "Enter" && (evt.ctrlKey || evt.metaKey) && !$("open").disabled) {
+      evt.preventDefault();
+      $("restore").requestSubmit();
+    }
+  });
+  box.addEventListener("dragover", function(evt){
+    if (evt.dataTransfer.types.indexOf("Files") != -1) {
+      evt.preventDefault();
+      box.classList.add("drop");
+    }
+  });
+  box.addEventListener("dragleave", function(){ box.classList.remove("drop"); });
+  box.addEventListener("drop", function(evt){
+    box.classList.remove("drop");
+    if (evt.dataTransfer.files.length) {
+      evt.preventDefault();
+      loadFile(evt.dataTransfer.files[0]);
+    }
+  });
+  $("paste").addEventListener("click", pasteFromClipboard);
+  $("file").addEventListener("change", function(evt){
+    loadFile(evt.target.files[0]);
+    // Clear the input so picking the same file again still fires "change".
+    evt.target.value = "";
+  });
+  $("restore").addEventListener("submit", function(evt){
+    evt.preventDefault();
+    openUrls(extractUrls(box.value));
+  });
+
+  updateExportButton();
+  loadWindow().then(function(win){
+    windowTabs = win;
+    updateExportButton();
+    updateOpenButton();
+  });
+})();

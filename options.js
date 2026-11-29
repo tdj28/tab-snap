@@ -1,48 +1,68 @@
-// Saves options to localStorage.
-function save_options() {
-  localStorage["output_choice1"] = document.getElementById("output1").value;
-  localStorage["output_choice2"] = document.getElementById("output2").value;
-  flashStatus("status");
+// Tab-Snap settings. Changes are saved as soon as they are made.
+// Formats, destinations and preferences live in shared.js.
+
+var SAMPLE_TAB = {title: "Example Domain", url: "https://example.com/"};
+
+var toastTimer;
+function showSaved(){
+  var toast = document.getElementById("toast");
+  toast.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ toast.classList.remove("show"); }, 1400);
 }
 
-function save_options2(evt) {
-  // The button sits inside a <form>; without this the page reloads.
-  if (evt) { evt.preventDefault(); }
-  localStorage["output_emailadd"] = document.getElementById("emailadded").value.trim();
-  flashStatus("status2");
-}
+// One radio "card" per choice: label, description and, for formats, a
+// sample of the output.
+function addChoices(fieldset, name, options, value, sample){
+  Object.keys(options).forEach(function(key){
+    var option = options[key];
+    var label = document.createElement("label");
+    label.className = "choice";
 
-// Update status to let user know options were saved.
-function flashStatus(id) {
-  var status = document.getElementById(id);
-  status.textContent = "Options Saved.";
-  setTimeout(function() {
-    status.textContent = "";
-  }, 750);
-}
+    var input = document.createElement("input");
+    input.type = "radio";
+    input.name = name;
+    input.value = key;
+    input.checked = key == value;
+    input.addEventListener("change", function(){
+      savePref(name, key);
+      showSaved();
+    });
 
-function restoreSelect(id, saved) {
-  if (!saved) {
-    return;
-  }
-  var select = document.getElementById(id);
-  for (var i = 0; i < select.options.length; i++) {
-    if (select.options[i].value == saved) {
-      select.selectedIndex = i;
-      break;
+    var title = document.createElement("strong");
+    title.textContent = option.label;
+    var hint = document.createElement("span");
+    hint.className = "hint";
+    hint.textContent = option.description;
+    label.append(input, title, hint);
+
+    if (sample) {
+      var pre = document.createElement("pre");
+      pre.className = "sample";
+      pre.textContent = sample(option);
+      label.append(pre);
     }
+    fieldset.appendChild(label);
+  });
+}
+
+(function init(){
+  var prefs = readPrefs();
+  var date = shortDate(snapTime());
+
+  addChoices(document.getElementById("formats"), "format", FORMATS, prefs.format, function(f){
+    return f.line(SAMPLE_TAB, date);
+  });
+  addChoices(document.getElementById("destinations"), "destination", DESTINATIONS, prefs.destination);
+
+  var email = document.getElementById("email");
+  email.value = prefs.email;
+  email.addEventListener("change", function(){
+    savePref("email", email.value.trim());
+    showSaved();
+  });
+
+  if (window.chrome && chrome.runtime && chrome.runtime.getManifest) {
+    document.getElementById("version").textContent = "version " + chrome.runtime.getManifest().version;
   }
-}
-
-// Restores saved values. Each one is restored on its own, so a missing
-// first choice no longer skips the second, and the saved Gmail recipient
-// is shown again.
-function restore_options() {
-  restoreSelect("output1", localStorage["output_choice1"]);
-  restoreSelect("output2", localStorage["output_choice2"]);
-  document.getElementById("emailadded").value = localStorage["output_emailadd"] || "";
-}
-
-document.addEventListener('DOMContentLoaded', restore_options);
-document.querySelector('#save').addEventListener('click', save_options);
-document.querySelector('#save2').addEventListener('click', save_options2);
+})();

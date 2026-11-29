@@ -3,15 +3,19 @@
 // form fields in a POST to https://host/path.
 (function(){
   var message = document.getElementById("message");
+  function fail(text){
+    document.getElementById("spinner").hidden = true;
+    message.textContent = text;
+  }
   var target;
   try {
     target = new URL(decodeURIComponent(location.hash.slice(1)));
   } catch (e) {
-    message.textContent = "Not a valid URL.";
+    fail("Not a valid URL.");
     return;
   }
   if (target.protocol != "http:" && target.protocol != "https:") {
-    message.textContent = "Only http and https URLs can be sent as POST.";
+    fail("Only http and https URLs can be sent as POST.");
     return;
   }
 
