@@ -13,5 +13,5 @@
     "default_popup": "popup.html"
   },
   "options_page": "options.html",
-  "permissions": ["tabs"]
+  "permissions": ["tabs", "tabGroups"]
 }
