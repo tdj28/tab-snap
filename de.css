@@ -98,7 +98,18 @@ textarea {
   resize: vertical;
   font: 12px/1.4 ui-monospace, Consolas, "Cascadia Mono", Menlo, monospace;
 }
-input[type="file"] { width: 100%; }
+input[type="file"] { width: 100%; color: var(--muted); font-size: 12px; }
+input[type="file"]::file-selector-button {
+  margin-right: 8px;
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--field);
+  color: var(--fg);
+  font: 13px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  cursor: pointer;
+}
+input[type="file"]::file-selector-button:hover { border-color: var(--accent); }
 
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 
