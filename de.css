@@ -85,21 +85,22 @@ button.primary {
   font-weight: 600;
 }
 button.primary:hover { filter: brightness(1.08); }
-/* Text-only button, used for "Copy this tab's URL" and the Options link. */
-.quiet {
+/* Full-width plain button, used for "Copy this tab's URL" and the Options
+   link so both look like the other buttons. */
+.secondary {
   display: block;
   width: 100%;
-  padding: 4px;
-  border: 1px solid transparent;
+  padding: 6px 12px;
+  border: 1px solid var(--border);
   border-radius: 6px;
-  background: none;
-  color: var(--accent);
+  background: var(--field);
+  color: var(--fg);
   text-align: center;
   text-decoration: none;
   cursor: pointer;
 }
-.quiet:hover { border-color: transparent; text-decoration: underline; }
-button.quiet { margin-top: 6px; }
+.secondary:hover { border-color: var(--accent); }
+#copytab { margin-top: 6px; }
 
 select, textarea, input[type="text"], input[type="email"] {
   width: 100%;
