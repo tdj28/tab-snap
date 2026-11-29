@@ -1,114 +1,169 @@
-<html>
-<head><title>Tab-Snap Options Page</title>
-<link rel="stylesheet" type="text/css" href="de.css" media="all" /> 
-
-<style>
-body {
-  min-width:257px;
-  overflow-x:hidden;
-}
-</style>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tab-Snap settings</title>
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="de.css">
+<script src="shared.js" defer></script>
+<script src="options.js" defer></script>
 </head>
+<body class="page">
 
-<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></symbol>
+</svg>
 
-<div id="content">
+<header class="page-head">
+  <div class="wrap">
+    <img src="icon.svg" alt="">
+    <h1>Tab-Snap</h1>
+    <span class="meta">Settings</span>
+  </div>
+</header>
 
-<fieldset>
-<center>Tab-Snap</center>
-<!--<img src="icon128.png" width="20px" style="margin:3px"></h1> -->
-<h3>Output options:</h3>
-<center>
-<fieldset>
-<legend>1</legend>
-Select output format:<br>
-<select id="output1">
+<main class="wrap page-main">
 
- <option value="clipa">copy simple to clipboard</option>
- <option value="clipb">copy text to clipboard</option>
- <option value="gmail">gmail (up to 22 tabs)</option>
- <option value="gmail2">blank gmail with unlimited urls copied to clipboard</option>
- <option value="text">date, title, plus url text</option>
- <option value="simple">simple url text</option>
- <option value="csv1">csv: title, url</option>
- <option value="csv2">csv: date, title, url</option>
- <option value="csv3">csv: date, url</option>
- 
-</select>
-</fieldset>
+  <section class="panel" aria-labelledby="export-heading">
+    <div class="panel-head">
+      <h2 id="export-heading">Saving tabs</h2>
+      <p>The format that Copy, Download, Email and Show use, in the popup and with the keyboard shortcuts. You can also change it in the popup.</p>
+    </div>
+    <fieldset class="choices" id="formats">
+      <legend class="label">Format</legend>
+    </fieldset>
+  </section>
 
-<br>
+  <section class="panel" id="custom-panel" aria-labelledby="custom-heading" hidden>
+    <div class="panel-head">
+      <h2 id="custom-heading">Custom template</h2>
+      <p>Write the list the way another app expects it. Each tab starts on a new line.</p>
+    </div>
+    <div class="field">
+      <div class="field-head"><label for="header">Before the list</label><button class="reset" id="reset-header" type="button">Reset</button></div>
+      <textarea id="header" rows="2" spellcheck="false"></textarea>
+    </div>
+    <div class="field">
+      <div class="field-head"><label for="item">Each tab</label><button class="reset" id="reset-item" type="button">Reset</button></div>
+      <textarea id="item" rows="2" spellcheck="false"></textarea>
+    </div>
+    <div class="field">
+      <div class="field-head"><label for="footer">After the list</label><button class="reset" id="reset-footer" type="button">Reset</button></div>
+      <textarea id="footer" rows="2" spellcheck="false"></textarea>
+    </div>
+    <div class="field narrow">
+      <div class="field-head"><label for="fileType">File type</label><button class="reset" id="reset-fileType" type="button">Reset</button></div>
+      <span class="affix"><span aria-hidden="true">.</span><input type="text" id="fileType" spellcheck="false" maxlength="10" pattern="\.?[A-Za-z0-9]{1,10}" aria-describedby="fileType-hint"></span>
+      <span class="hint" id="fileType-hint">For downloads, e.g. md, txt, csv or html.</span>
+    </div>
+    <div class="field">
+      <span class="label">Preview</span>
+      <pre class="sample" id="template-preview"></pre>
+    </div>
+    <details class="ref">
+      <summary>Placeholders</summary>
+      <dl class="codes">
+        <dt><code>{{title}}</code></dt><dd>The page title</dd>
+        <dt><code>{{url}}</code></dt><dd>The link</dd>
+        <dt><code>{{domain}}</code></dt><dd>The site, e.g. example.com</dd>
+        <dt><code>{{group}}</code></dt><dd>The tab group's name, if any</dd>
+        <dt><code>{{n}}</code></dt><dd>The tab's position: 1, 2, 3…</dd>
+        <dt><code>{{count}}</code></dt><dd>How many tabs are in the list</dd>
+        <dt><code>{{date}}</code></dt><dd>The date, in the date format below</dd>
+        <dt><code>{{date:YYYY-MM-DD}}</code></dt><dd>The date in any format, using the date codes below</dd>
+        <dt><code>{{time}}</code></dt><dd>The time, e.g. 14:05</dd>
+      </dl>
+    </details>
+  </section>
 
-<fieldset>
-<legend>2</legend>
-Select output type:<br>
-<select id="output2">
- <option value="screen">to screen</option>
- <option value="file">to file</option>
- 
-</select>
-</fieldset>
+  <section class="panel" aria-labelledby="dates-heading">
+    <div class="panel-head">
+      <h2 id="dates-heading">Dates and file names</h2>
+      <p>Uses the same date codes as Obsidian's Templates plugin (Moment.js).</p>
+    </div>
+    <div class="field">
+      <div class="field-head"><label for="dateFormat">Date format</label><button class="reset" id="reset-dateFormat" type="button">Reset</button></div>
+      <input type="text" id="dateFormat" class="mono" spellcheck="false" aria-describedby="date-preview">
+      <span class="hint">In the "Titles and URLs" heading, the Gmail subject and <code>{{date}}</code>: <output id="date-preview"></output></span>
+    </div>
+    <div class="field">
+      <div class="field-head"><label for="fileName">File name</label><button class="reset" id="reset-fileName" type="button">Reset</button></div>
+      <input type="text" id="fileName" class="mono" spellcheck="false" aria-describedby="file-preview">
+      <span class="hint">Placeholders work here too: <output id="file-preview"></output></span>
+    </div>
+    <details class="ref">
+      <summary>Date codes</summary>
+      <dl class="codes" id="date-codes"></dl>
+    </details>
+  </section>
 
-<br>
-<fieldset>
-<legend>3</legend>
-<div id="status"></div>
-<button id="save">Save</button>
-</fieldset>
-</fieldset>
+  <section class="panel" aria-labelledby="keys-heading">
+    <div class="panel-head">
+      <h2 id="keys-heading">Keyboard shortcuts</h2>
+      <p>These work on any page. Copy and Download don't open the popup; the Tab-Snap icon shows a check mark when they are done.</p>
+    </div>
+    <ul class="keys">
+      <li><span>Open Tab-Snap</span><kbd class="key" data-command="_execute_action">Not set</kbd></li>
+      <li><span>Copy this window's tabs</span><kbd class="key" data-command="copy-tabs">Not set</kbd></li>
+      <li><span>Download this window's tabs</span><kbd class="key" data-command="download-tabs">Not set</kbd></li>
+    </ul>
+    <div><button id="change-shortcuts" class="btn" type="button">Change shortcuts</button></div>
+    <h3 class="label">In the popup</h3>
+    <ul class="keys cols">
+      <li><span>Copy</span><kbd class="key">C</kbd></li>
+      <li><span>Download</span><kbd class="key">D</kbd></li>
+      <li><span>Email</span><kbd class="key">E</kbd></li>
+      <li><span>Show the list</span><kbd class="key">S</kbd></li>
+      <li><span>Copy this tab's link</span><kbd class="key">L</kbd></li>
+      <li><span>Back from the list</span><kbd class="key">Esc</kbd></li>
+      <li><span>Open the pasted links</span><kbd class="key">Ctrl+Enter</kbd></li>
+    </ul>
+  </section>
 
-<!--
-<br>
-<fieldset>
-<legend>4</legend>
-<p>Have fun!<p>
-</fieldset>
-</center>
--->
+  <section class="panel" aria-labelledby="gmail-heading">
+    <div class="panel-head">
+      <h2 id="gmail-heading">Gmail</h2>
+      <p>Used by Email.</p>
+    </div>
+    <label class="field" for="email"><span>Recipient (optional)</span>
+      <input type="email" id="email" autocomplete="email" placeholder="name@example.com">
+    </label>
+  </section>
 
+  <section class="panel" aria-labelledby="open-heading">
+    <div class="panel-head">
+      <h2 id="open-heading">Opening tabs</h2>
+      <p>Paste links into the popup, or load a file saved by Tab-Snap.</p>
+    </div>
+    <dl class="help">
+      <div>
+        <dt>Links and files</dt>
+        <dd>Every http, https and ftp link in the text is opened, except ones already open in the window. Any text or CSV file works, not just Tab-Snap's own.</dd>
+      </div>
+      <div>
+        <dt>Tab groups</dt>
+        <dd>The "Titles and URLs" format marks grouped tabs with <code>== Group: Name (color) ==</code> and <code>== End group ==</code> lines. Links between them are put back into a group with the same name and color.</dd>
+      </div>
+      <div>
+        <dt>POST requests</dt>
+        <dd>A line like <code>POST https://example.com/form?field=value</code> sends the query as a form POST to <code>https://example.com/form</code> instead of opening the link.</dd>
+      </div>
+      <div>
+        <dt>file:// links</dt>
+        <dd>Turn on "Allow access to file URLs" for Tab-Snap on the extensions page first.</dd>
+      </div>
+      <div>
+        <dt>Paste button</dt>
+        <dd>The first time you use it, the browser asks to let Tab-Snap read the clipboard. Pressing Ctrl+V in the box works without that.</dd>
+      </div>
+    </dl>
+  </section>
 
-<br><br>
-<fieldset>
-<fieldset>
-<legend>Format</legend>
-<p><b>copy</b>: copy simple copies only URL links to the clipboard, 
-copy text copies titles and URLs to the clipboard.</p>
-<p><b>text</b>: simple text format with page titles and URLs</p>
-<p><b>csv</b>: format that can be opened in MS Excel and other database applications</p>
-<p><b>simple</b>: just the URLs</p>
-<p><b>gmail</b>: the first gmail option is for prefilled compose window
-but limited to up to about 22 tabs due to gmail limitations, the second
-gmail option sets up a compose window and copies an unlimited amount of 
-tab title and urls to the clipboard so that 
-all you have to do is paste into the body of the gmail compose window. If you want
-the gmail option to also fill in recipients, select here:
-<fieldset>
-<legend>Optional</legend>
-Gmail auto-fill recipient field:
-<form>
-Send to: <input type="text" name="emailadded" id="emailadded"><br>
-<button id="save2">Save</button>
-<div id="status2"></div>
-</form>
-</fieldset>
-</fieldset>
-<br>
+  <p class="page-foot meta">Tab-Snap <span id="version"></span></p>
+</main>
 
-<fieldset>
-<legend>Output</legend>
-<p>These options are not used when the user chooses to copy to clipboard or gmail for output format.</p>
-<p><b>screen</b>: prints to the screen; use can use Cntrl-a Cntrl-c to copy the contents and Cntrl-v to paste them. On Macs, this is Cmmnd-a Cmmnd-c to copy and Cmmnd-v to paste.  
-</p>
-<p><b>file</b>: prints to file which will be named based on the date with
-prefix "Tab_Snap" and extension ".csv" for csv formats or ".txt" for text format.</p>
-
-</fieldset>
-</fieldset>
-
+<div id="toast" class="toast" role="status" aria-live="polite">
+  <svg class="i"><use href="#i-check"/></svg><span>Saved</span>
 </div>
 </body>
-
-
-<script src="options.js"></script>
-
 </html>
