@@ -243,8 +243,29 @@ body.popup { width: 360px; background: var(--bg); }
 .section + .section { border-top: 1px solid var(--line); }
 .section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 
-.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .stack { display: grid; gap: 8px; }
+
+/* Copy / Download / Email / Show on the first screen, icon over label. */
+.tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.btn.tile {
+  position: relative;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 60px;
+  padding: 8px 4px;
+}
+.btn.tile .i { width: 18px; height: 18px; }
+
+/* Keyboard hints on buttons. */
+kbd {
+  font: 500 var(--text-label)/1 var(--font);
+  color: var(--fg-3);
+}
+.btn { position: relative; }
+.btn > kbd { position: absolute; right: 10px; }
+.btn.tile > kbd { top: 6px; right: 7px; }
+.btn.primary > kbd { color: var(--accent-fg); opacity: .7; }
+.btn.done > kbd { visibility: hidden; }
 .actions { display: flex; gap: 8px; }
 .actions .grow { flex: 1; }
 
@@ -293,9 +314,6 @@ body.popup { width: 360px; background: var(--bg); }
 .group-end { height: 0; margin: 4px 16px; border-top: 1px dashed var(--line); }
 
 .empty { padding: 24px 16px; text-align: center; color: var(--fg-3); }
-
-/* Offscreen textarea used for the execCommand copy fallback. */
-#clipboardBuffer { position: absolute; top: 0; left: -9999px; width: 1px; height: 1px; }
 
 /* ---------- Options and other full pages ---------- */
 
@@ -353,6 +371,72 @@ body.page { min-height: 100vh; background: var(--surface); }
   white-space: pre;
   overflow-x: auto;
 }
+
+/* Text settings: label row with a Reset button, live preview below. */
+.field-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.field-head label { font-size: var(--text-small); font-weight: 500; color: var(--fg-2); }
+.reset {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font-size: var(--text-small);
+  cursor: pointer;
+}
+.reset:hover { text-decoration: underline; }
+.field.narrow { max-width: 220px; }
+.field .hint output { font-family: var(--mono); color: var(--fg-2); overflow-wrap: anywhere; }
+.page textarea { min-height: 52px; }
+input.mono, .affix input { font-family: var(--mono); font-size: var(--text-small); }
+input:invalid { border-color: var(--warn); }
+
+/* ".md": a fixed dot in front of the file type. */
+.affix { display: flex; align-items: center; gap: 4px; color: var(--fg-3); font-family: var(--mono); }
+.field > .sample, .panel .sample {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  color: var(--fg-2);
+  font: var(--text-small)/1.5 var(--mono);
+  white-space: pre;
+  overflow-x: auto;
+}
+
+/* Fold-out reference lists (placeholders, date codes). */
+.ref summary { color: var(--accent); cursor: pointer; width: max-content; }
+.ref summary:hover { text-decoration: underline; }
+.codes {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 6px 16px;
+  margin-top: 10px;
+}
+.codes dd { color: var(--fg-2); }
+
+/* Keyboard shortcut lists. */
+.keys { display: grid; }
+.keys.cols { grid-template-columns: 1fr 1fr; column-gap: 24px; }
+.keys li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 36px;
+  border-bottom: 1px solid var(--line);
+}
+.key {
+  padding: 3px 7px;
+  border: 1px solid var(--line-strong);
+  border-bottom-width: 2px;
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  color: var(--fg-2);
+  font-size: var(--text-small);
+  white-space: nowrap;
+}
+.key.unset { border-style: dashed; border-bottom-width: 1px; background: none; color: var(--fg-3); }
+.panel h3.label { margin-top: 4px; }
 
 .help { display: grid; gap: 12px; }
 .help dt { font-weight: 500; }

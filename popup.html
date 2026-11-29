@@ -39,22 +39,26 @@
         <h2 id="save-heading" class="label">Save this window</h2>
         <span id="tabcount" class="meta"></span>
       </div>
-      <div class="pair">
-        <label class="field"><span>Format</span>
-          <span class="select"><select id="format"></select></span>
-        </label>
-        <label class="field"><span>Send to</span>
-          <span class="select"><select id="destination"></select></span>
-        </label>
-      </div>
-      <div class="stack">
-        <button id="export" class="btn primary block large" type="button">
-          <svg class="i"><use id="export-icon" href="#i-list"/></svg><span id="export-label">Save tabs</span>
+      <label class="field"><span>Format</span>
+        <span class="select"><select id="format"></select></span>
+      </label>
+      <div class="tiles">
+        <button id="copy" class="btn tile primary" type="button" title="Copy (C)">
+          <svg class="i"><use href="#i-copy"/></svg><span>Copy</span><kbd>C</kbd>
         </button>
-        <button id="copytab" class="btn block" type="button">
-          <svg class="i"><use href="#i-link"/></svg><span>Copy this tab's link</span>
+        <button id="save" class="btn tile" type="button" title="Download (D)">
+          <svg class="i"><use href="#i-download"/></svg><span>Download</span><kbd>D</kbd>
+        </button>
+        <button id="email" class="btn tile" type="button" title="Email with Gmail (E)">
+          <svg class="i"><use href="#i-mail"/></svg><span>Email</span><kbd>E</kbd>
+        </button>
+        <button id="show" class="btn tile" type="button" title="Show the list here (S)">
+          <svg class="i"><use href="#i-list"/></svg><span>Show</span><kbd>S</kbd>
         </button>
       </div>
+      <button id="copytab" class="btn block" type="button" title="Copy this tab's link (L)">
+        <svg class="i"><use href="#i-link"/></svg><span>Copy this tab's link</span><kbd>L</kbd>
+      </button>
       <p id="export-status" class="status" role="status"></p>
     </section>
 
@@ -96,16 +100,14 @@
     </div>
   </header>
   <div class="toolbar">
-    <button id="copyall" class="btn primary" type="button">
-      <svg class="i"><use href="#i-copy"/></svg><span>Copy all</span>
+    <button id="copyall" class="btn primary" type="button" title="Copy all (C)">
+      <svg class="i"><use href="#i-copy"/></svg><span>Copy all</span><kbd>C</kbd>
     </button>
-    <button id="download" class="btn" type="button">
-      <svg class="i"><use href="#i-download"/></svg><span>Download</span>
+    <button id="download" class="btn" type="button" title="Download (D)">
+      <svg class="i"><use href="#i-download"/></svg><span>Download</span><kbd>D</kbd>
     </button>
   </div>
   <ol id="entries" class="entries"></ol>
 </div>
-
-<textarea id="clipboardBuffer" aria-hidden="true" tabindex="-1"></textarea>
 </body>
 </html>

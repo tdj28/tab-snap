@@ -27,20 +27,103 @@
   <section class="panel" aria-labelledby="export-heading">
     <div class="panel-head">
       <h2 id="export-heading">Saving tabs</h2>
-      <p>What the main button in the popup does. You can also change these in the popup.</p>
+      <p>The format that Copy, Download, Email and Show use, in the popup and with the keyboard shortcuts. You can also change it in the popup.</p>
     </div>
     <fieldset class="choices" id="formats">
       <legend class="label">Format</legend>
     </fieldset>
-    <fieldset class="choices" id="destinations">
-      <legend class="label">Send to</legend>
-    </fieldset>
+  </section>
+
+  <section class="panel" id="custom-panel" aria-labelledby="custom-heading" hidden>
+    <div class="panel-head">
+      <h2 id="custom-heading">Custom template</h2>
+      <p>Write the list the way another app expects it. Each tab starts on a new line.</p>
+    </div>
+    <div class="field">
+      <div class="field-head"><label for="header">Before the list</label><button class="reset" id="reset-header" type="button">Reset</button></div>
+      <textarea id="header" rows="2" spellcheck="false"></textarea>
+    </div>
+    <div class="field">
+      <div class="field-head"><label for="item">Each tab</label><button class="reset" id="reset-item" type="button">Reset</button></div>
+      <textarea id="item" rows="2" spellcheck="false"></textarea>
+    </div>
+    <div class="field">
+      <div class="field-head"><label for="footer">After the list</label><button class="reset" id="reset-footer" type="button">Reset</button></div>
+      <textarea id="footer" rows="2" spellcheck="false"></textarea>
+    </div>
+    <div class="field narrow">
+      <div class="field-head"><label for="fileType">File type</label><button class="reset" id="reset-fileType" type="button">Reset</button></div>
+      <span class="affix"><span aria-hidden="true">.</span><input type="text" id="fileType" spellcheck="false" maxlength="10" pattern="\.?[A-Za-z0-9]{1,10}" aria-describedby="fileType-hint"></span>
+      <span class="hint" id="fileType-hint">For downloads, e.g. md, txt, csv or html.</span>
+    </div>
+    <div class="field">
+      <span class="label">Preview</span>
+      <pre class="sample" id="template-preview"></pre>
+    </div>
+    <details class="ref">
+      <summary>Placeholders</summary>
+      <dl class="codes">
+        <dt><code>{{title}}</code></dt><dd>The page title</dd>
+        <dt><code>{{url}}</code></dt><dd>The link</dd>
+        <dt><code>{{domain}}</code></dt><dd>The site, e.g. example.com</dd>
+        <dt><code>{{group}}</code></dt><dd>The tab group's name, if any</dd>
+        <dt><code>{{n}}</code></dt><dd>The tab's position: 1, 2, 3…</dd>
+        <dt><code>{{count}}</code></dt><dd>How many tabs are in the list</dd>
+        <dt><code>{{date}}</code></dt><dd>The date, in the date format below</dd>
+        <dt><code>{{date:YYYY-MM-DD}}</code></dt><dd>The date in any format, using the date codes below</dd>
+        <dt><code>{{time}}</code></dt><dd>The time, e.g. 14:05</dd>
+      </dl>
+    </details>
+  </section>
+
+  <section class="panel" aria-labelledby="dates-heading">
+    <div class="panel-head">
+      <h2 id="dates-heading">Dates and file names</h2>
+      <p>Uses the same date codes as Obsidian's Templates plugin (Moment.js).</p>
+    </div>
+    <div class="field">
+      <div class="field-head"><label for="dateFormat">Date format</label><button class="reset" id="reset-dateFormat" type="button">Reset</button></div>
+      <input type="text" id="dateFormat" class="mono" spellcheck="false" aria-describedby="date-preview">
+      <span class="hint">In the "Titles and URLs" heading, the Gmail subject and <code>{{date}}</code>: <output id="date-preview"></output></span>
+    </div>
+    <div class="field">
+      <div class="field-head"><label for="fileName">File name</label><button class="reset" id="reset-fileName" type="button">Reset</button></div>
+      <input type="text" id="fileName" class="mono" spellcheck="false" aria-describedby="file-preview">
+      <span class="hint">Placeholders work here too: <output id="file-preview"></output></span>
+    </div>
+    <details class="ref">
+      <summary>Date codes</summary>
+      <dl class="codes" id="date-codes"></dl>
+    </details>
+  </section>
+
+  <section class="panel" aria-labelledby="keys-heading">
+    <div class="panel-head">
+      <h2 id="keys-heading">Keyboard shortcuts</h2>
+      <p>These work on any page. Copy and Download don't open the popup; the Tab-Snap icon shows a check mark when they are done.</p>
+    </div>
+    <ul class="keys">
+      <li><span>Open Tab-Snap</span><kbd class="key" data-command="_execute_action">Not set</kbd></li>
+      <li><span>Copy this window's tabs</span><kbd class="key" data-command="copy-tabs">Not set</kbd></li>
+      <li><span>Download this window's tabs</span><kbd class="key" data-command="download-tabs">Not set</kbd></li>
+    </ul>
+    <div><button id="change-shortcuts" class="btn" type="button">Change shortcuts</button></div>
+    <h3 class="label">In the popup</h3>
+    <ul class="keys cols">
+      <li><span>Copy</span><kbd class="key">C</kbd></li>
+      <li><span>Download</span><kbd class="key">D</kbd></li>
+      <li><span>Email</span><kbd class="key">E</kbd></li>
+      <li><span>Show the list</span><kbd class="key">S</kbd></li>
+      <li><span>Copy this tab's link</span><kbd class="key">L</kbd></li>
+      <li><span>Back from the list</span><kbd class="key">Esc</kbd></li>
+      <li><span>Open the pasted links</span><kbd class="key">Ctrl+Enter</kbd></li>
+    </ul>
   </section>
 
   <section class="panel" aria-labelledby="gmail-heading">
     <div class="panel-head">
       <h2 id="gmail-heading">Gmail</h2>
-      <p>Used when sending to Gmail.</p>
+      <p>Used by Email.</p>
     </div>
     <label class="field" for="email"><span>Recipient (optional)</span>
       <input type="email" id="email" autocomplete="email" placeholder="name@example.com">

@@ -1,140 +1,37 @@
 // Tab-Snap popup. (C) Timothy Jones, October 2013. GNU Public license applies.
-// Formats, destinations and saved preferences live in shared.js.
+// Tabs, formats, templates and saved settings live in shared.js.
 
 function $(id){ return document.getElementById(id); }
 
-// ---------- Tabs ----------
+// ---------- Save this window ----------
 
-// Tabs that have not finished loading (e.g. restored or in a collapsed group)
-// can report their address in pendingUrl instead of url.
-function tabUrl(tab){
-  return tab.url || tab.pendingUrl || "";
+var windowTabs = null;  // filled in by loadWindow() when the popup opens
+
+function updateCount(){
+  var n = windowTabs ? windowTabs.urls.length : null;
+  $("tabcount").textContent = n === null ? "" : n ? plural(n, "tab") : "No tabs to save";
+  ["copy", "save", "email", "show"].forEach(function(id){ $(id).disabled = n === 0; });
 }
 
-function isExportable(url){
-  if (!url) { return false; }
-  var scheme = url.split(":")[0];
-  return scheme != "chrome" && scheme != "chrome-extension" && scheme != "edge";
+function setExportStatus(message, tone){
+  var status = $("export-status");
+  status.textContent = message || "";
+  status.classList.toggle("warn", tone == "warn");
 }
 
-// Attach each tab's group (title, color, collapsed) when the window has any (#5).
-function withGroups(tabs){
-  var grouped = tabs.some(function(t){ return t.groupId >= 0; });
-  if (!grouped || !chrome.tabGroups) {
-    return Promise.resolve(tabs);
-  }
-  return chrome.tabGroups.query({windowId: tabs[0].windowId}).then(function(groups){
-    var byId = {};
-    groups.forEach(function(g){ byId[g.id] = g; });
-    tabs.forEach(function(t){ t.group = byId[t.groupId] || null; });
-    return tabs;
-  }, function(){ return tabs; });
-}
-
-// Flag where each run of grouped tabs starts and ends.
-function markGroupRuns(urls){
-  urls.forEach(function(t, i){
-    t.groupStart = !!t.group && (i == 0 || urls[i - 1].group !== t.group);
-    t.groupEnd = !!t.group && (i == urls.length - 1 || urls[i + 1].group !== t.group);
-  });
-  return urls;
-}
-
-// The exportable tabs of this window as {title, url, group}, plus every URL
-// that is open (used to skip links that are already open when restoring).
-function loadWindow(){
-  return chrome.tabs.query({currentWindow: true}).then(withGroups).then(function(tabs){
-    return {
-      open: tabs.map(tabUrl),
-      urls: markGroupRuns(tabs
-        .map(function(tab){ return {title: tab.title || "", url: tabUrl(tab), group: tab.group || null}; })
-        .filter(function(t){ return isExportable(t.url); }))
-    };
+// Read the window again (tabs may have changed since the popup opened) and
+// build the export with the saved settings.
+function prepare(){
+  return loadWindow().then(function(win){
+    windowTabs = win;
+    updateCount();
+    var prefs = readPrefs(), date = new Date();
+    return {prefs: prefs, date: date, out: buildExport(prefs, win.urls, date)};
   });
 }
 
-// ---------- Export ----------
-
-function groupLine(g){
-  return "== Group: " + (g.title || "") + " (" + g.color + (g.collapsed ? ", collapsed" : "") + ") ==";
-}
-
-// Build the export text for a format, plus the items the results view shows.
-// The "text" format gets a dated heading and tab group marker lines (#5).
-function buildExport(format, urls, d){
-  var f = FORMATS[format], date = shortDate(d), markers = format == "text";
-  var items = [], body = "";
-  urls.forEach(function(t){
-    var line = f.line(t, date);
-    if (markers && t.groupStart) {
-      items.push({group: t.group});
-      body += groupLine(t.group) + "\n\n";
-    }
-    items.push({tab: t, copy: line});
-    body += line + (markers ? "\n\n" : "\n");
-    if (markers && t.groupEnd) {
-      items.push({end: true});
-      body += "== End group ==\n\n";
-    }
-  });
-  return {
-    text: (markers ? "URL list from " + headerDate(d) + "\n\n" : "") + body,
-    emailBody: body,
-    items: items,
-    count: urls.length,
-    fileName: fileName(d, f.ext),
-    mime: f.mime
-  };
-}
-
-// Save text through a Blob URL. A data: URI + encodeURI cut the file off at
-// the first "#" in any title or URL.
-function downloadText(text, filename, mime){
-  var blob = new Blob([text], {type: mime + ";charset=utf-8"});
-  var url = URL.createObjectURL(blob);
-  var a = document.createElement("a");
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(function(){ URL.revokeObjectURL(url); }, 10000);
-}
-
-function writeClipboard(text){
-  function fallback(){
-    var buffer = $("clipboardBuffer");
-    buffer.value = text;
-    buffer.select();
-    document.execCommand("copy");
-  }
-  return navigator.clipboard && navigator.clipboard.writeText
-    ? navigator.clipboard.writeText(text).catch(fallback)
-    : Promise.resolve(fallback());
-}
-
-// Gmail drafts take the body in the URL, which only holds so much; longer
-// lists go to the clipboard and the draft opens empty.
-var GMAIL_URL_LIMIT = 2000;
-
-function gmailUrl(email, d, body){
-  return "https://mail.google.com/mail/?view=cm&fs=1&tf=1&source=mailto" +
-         "&to=" + encodeURIComponent(email) +
-         "&su=" + encodeURIComponent("URL list from " + headerDate(d)) +
-         (body ? "&body=" + encodeURIComponent(body) : "");
-}
-
-function emailTabs(out, email, d){
-  var url = gmailUrl(email, d, out.emailBody);
-  if (url.length <= GMAIL_URL_LIMIT) {
-    chrome.tabs.create({url: url});
-    return;
-  }
-  // Say so before the new tab takes focus and closes the popup.
-  writeClipboard(out.emailBody).then(function(){
-    flash($("export"), "List copied, opening Gmail…");
-    setTimeout(function(){ chrome.tabs.create({url: gmailUrl(email, d, "")}); }, 900);
-  });
+function failed(err){
+  setExportStatus("Something went wrong: " + (err && err.message || err), "warn");
 }
 
 // Show a check mark and a short confirmation on a button for a moment.
@@ -157,47 +54,58 @@ function flash(button, message){
   button._timer = setTimeout(button._restore, 1600);
 }
 
-function setExportStatus(message){
-  $("export-status").textContent = message || "";
+function copyTabs(){
+  prepare().then(function(job){
+    if (!job.out.count) { return; }
+    return writeClipboard(job.out.text).then(function(){
+      flash($("copy"), "Copied");
+      setExportStatus("Copied " + plural(job.out.count, "tab") + " as " + FORMATS[job.prefs.format].label + ".");
+    });
+  }).catch(failed);
 }
 
-var windowTabs = null;  // filled in by loadWindow() when the popup opens
-
-function updateExportButton(){
-  var prefs = readPrefs();
-  var dest = DESTINATIONS[prefs.destination];
-  var n = windowTabs ? windowTabs.urls.length : null;
-  var button = $("export");
-  if (button._restore) { button._restore(); }
-  $("export-icon").setAttribute("href", "#i-" + dest.icon);
-  $("export-label").textContent = n === null ? dest.verb + " tabs" :
-                                  n ? dest.verb + " " + plural(n, "tab") : "No tabs to save";
-  button.disabled = n === 0;
+function saveTabs(){
+  prepare().then(function(job){
+    if (!job.out.count) { return; }
+    downloadText(job.out.text, job.out.fileName, job.out.mime);
+    flash($("save"), "Saved");
+    setExportStatus("Saved as " + job.out.fileName);
+  }).catch(failed);
 }
 
-function exportTabs(){
-  var prefs = readPrefs();
-  setExportStatus("");
-  loadWindow().then(function(win){
-    windowTabs = win;
-    var d = snapTime();
-    var out = buildExport(prefs.format, win.urls, d);
-    if (!out.count) {
-      updateExportButton();
+// Gmail drafts take the body in the URL, which only holds so much; longer
+// lists go to the clipboard and the draft opens empty.
+var GMAIL_URL_LIMIT = 2000;
+
+function gmailUrl(email, subject, body){
+  return "https://mail.google.com/mail/?view=cm&fs=1&tf=1&source=mailto" +
+         "&to=" + encodeURIComponent(email) +
+         "&su=" + encodeURIComponent(subject) +
+         (body ? "&body=" + encodeURIComponent(body) : "");
+}
+
+function emailTabs(){
+  prepare().then(function(job){
+    if (!job.out.count) { return; }
+    var subject = "URL list from " + formatDate(job.date, job.prefs.dateFormat);
+    var url = gmailUrl(job.prefs.email, subject, job.out.emailBody);
+    if (url.length <= GMAIL_URL_LIMIT) {
+      chrome.tabs.create({url: url});
       return;
     }
-    if (prefs.destination == "screen") {
-      showResults(out, prefs, d);
-    } else if (prefs.destination == "clipboard") {
-      writeClipboard(out.text).then(function(){ flash($("export"), "Copied " + plural(out.count, "tab")); });
-    } else if (prefs.destination == "file") {
-      downloadText(out.text, out.fileName, out.mime);
-      flash($("export"), "Downloaded");
-      setExportStatus("Saved as " + out.fileName);
-    } else if (prefs.destination == "gmail") {
-      emailTabs(out, prefs.email, d);
-    }
-  });
+    // Say so before the new tab takes focus and closes the popup.
+    return writeClipboard(job.out.emailBody).then(function(){
+      flash($("email"), "Copied");
+      setExportStatus("The list is too long for a Gmail link, so it's copied. Paste it into the draft.");
+      setTimeout(function(){ chrome.tabs.create({url: gmailUrl(job.prefs.email, subject, "")}); }, 1500);
+    });
+  }).catch(failed);
+}
+
+function showTabs(){
+  prepare().then(function(job){
+    if (job.out.count) { showResults(job); }
+  }).catch(failed);
 }
 
 // Copy just the active tab's URL (#2).
@@ -205,9 +113,12 @@ function copyCurrentTab(){
   chrome.tabs.query({active: true, currentWindow: true}).then(function(tabs){
     var url = tabs[0] ? tabUrl(tabs[0]) : "";
     if (url) {
-      writeClipboard(url).then(function(){ flash($("copytab"), "Link copied"); });
+      return writeClipboard(url).then(function(){
+        flash($("copytab"), "Link copied");
+        setExportStatus("");
+      });
     }
-  });
+  }).catch(failed);
 }
 
 // ---------- Results view ----------
@@ -231,11 +142,6 @@ function el(tag, className, text){
   if (className) { node.className = className; }
   if (text != null) { node.textContent = text; }
   return node;
-}
-
-// Stand-in title for a tab that has none (e.g. one that has not loaded yet).
-function hostOf(url){
-  try { return new URL(url).hostname || url; } catch (e) { return url; }
 }
 
 function renderItem(item){
@@ -274,13 +180,13 @@ function renderItem(item){
   return row;
 }
 
-function showResults(out, prefs, d){
-  shown = out;
-  $("results-title").textContent = plural(out.count, "tab");
-  $("results-meta").textContent = FORMATS[prefs.format].label + " · " + headerDate(d);
+function showResults(job){
+  shown = job.out;
+  $("results-title").textContent = plural(shown.count, "tab");
+  $("results-meta").textContent = FORMATS[job.prefs.format].label + " · " + formatDate(job.date, job.prefs.dateFormat);
   var list = $("entries");
   list.textContent = "";
-  out.items.forEach(function(item){ list.appendChild(renderItem(item)); });
+  shown.items.forEach(function(item){ list.appendChild(renderItem(item)); });
   $("home").hidden = true;
   $("results").hidden = false;
   $("back").focus();
@@ -289,7 +195,7 @@ function showResults(out, prefs, d){
 function hideResults(){
   $("results").hidden = true;
   $("home").hidden = false;
-  $("export").focus();
+  $("show").focus();
 }
 
 // ---------- Open tabs ----------
@@ -457,6 +363,42 @@ function pasteFromClipboard(){
   });
 }
 
+// ---------- Keyboard ----------
+
+// Single keys for the buttons, shown on them. They are ignored while typing
+// in the links box. On the Format menu they win over jumping to an option.
+var HOME_KEYS = {c: "copy", d: "save", e: "email", s: "show", l: "copytab"};
+var LIST_KEYS = {c: "copyall", d: "download"};
+
+function onKey(evt){
+  var inList = !$("results").hidden;
+  if (evt.key == "Escape" && inList) {
+    evt.preventDefault();
+    hideResults();
+    return;
+  }
+  if (evt.ctrlKey || evt.metaKey || evt.altKey || evt.isComposing || !evt.key) { return; }
+  if (evt.target.matches && evt.target.matches("textarea, input, [contenteditable]")) { return; }
+  var id = (inList ? LIST_KEYS : HOME_KEYS)[evt.key.toLowerCase()];
+  if (id) {
+    evt.preventDefault();
+    if (!evt.repeat && !$(id).disabled) { $(id).click(); }
+  }
+}
+
+// Mention the browser-wide shortcuts, when set, in the buttons' tooltips.
+function showGlobalShortcuts(){
+  if (!chrome.commands || !chrome.commands.getAll) { return; }
+  chrome.commands.getAll().then(function(commands){
+    commands.forEach(function(c){
+      var button = {"copy-tabs": $("copy"), "download-tabs": $("save")}[c.name];
+      if (button && c.shortcut) {
+        button.title = button.title.replace(/\)$/, ", or " + c.shortcut + " on any page)");
+      }
+    });
+  });
+}
+
 // ---------- Wiring ----------
 
 function fillSelect(select, options, value){
@@ -471,16 +413,15 @@ function fillSelect(select, options, value){
 (function init(){
   var prefs = readPrefs();
   fillSelect($("format"), FORMATS, prefs.format);
-  fillSelect($("destination"), DESTINATIONS, prefs.destination);
-  ["format", "destination"].forEach(function(name){
-    $(name).addEventListener("change", function(evt){
-      savePref(name, evt.target.value);
-      setExportStatus("");
-      updateExportButton();
-    });
+  $("format").addEventListener("change", function(evt){
+    savePref("format", evt.target.value);
+    setExportStatus("");
   });
 
-  $("export").addEventListener("click", exportTabs);
+  $("copy").addEventListener("click", copyTabs);
+  $("save").addEventListener("click", saveTabs);
+  $("email").addEventListener("click", emailTabs);
+  $("show").addEventListener("click", showTabs);
   $("copytab").addEventListener("click", copyCurrentTab);
   $("options").addEventListener("click", function(){ chrome.runtime.openOptionsPage(); });
 
@@ -490,14 +431,9 @@ function fillSelect(select, options, value){
   });
   $("download").addEventListener("click", function(){
     downloadText(shown.text, shown.fileName, shown.mime);
-    flash($("download"), "Downloaded");
+    flash($("download"), "Saved");
   });
-  document.addEventListener("keydown", function(evt){
-    if (evt.key == "Escape" && !$("results").hidden) {
-      evt.preventDefault();
-      hideResults();
-    }
-  });
+  document.addEventListener("keydown", onKey);
 
   var box = $("inputbox");
   box.addEventListener("input", function(){ showStatus(""); updateOpenButton(); });
@@ -532,10 +468,10 @@ function fillSelect(select, options, value){
     openUrls(extractUrls(box.value));
   });
 
-  updateExportButton();
+  showGlobalShortcuts();
   loadWindow().then(function(win){
     windowTabs = win;
-    updateExportButton();
+    updateCount();
     updateOpenButton();
   });
 })();

@@ -17,10 +17,28 @@
     "default_title": "Tab-Snap",
     "default_popup": "popup.html"
   },
+  "background": {
+    "service_worker": "background.service.js"
+  },
+  "commands": {
+    "_execute_action": {
+      "suggested_key": { "default": "Alt+Shift+S" },
+      "description": "Open Tab-Snap"
+    },
+    "copy-tabs": {
+      "suggested_key": { "default": "Alt+Shift+U" },
+      "description": "Copy this window's tabs"
+    },
+    "download-tabs": {
+      "suggested_key": { "default": "Alt+Shift+D" },
+      "description": "Download this window's tabs"
+    }
+  },
   "options_page": "options.html",
   "permissions": [
     "tabs",
-    "tabGroups"
+    "tabGroups",
+    "offscreen"
   ],
   "optional_permissions": [
     "clipboardRead"
