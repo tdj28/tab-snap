@@ -106,7 +106,7 @@ display: block;
 {
 margin-left: 4.5em;
 } 
-input
+input, textarea
 {
 color: #103996;
 background: #d2b6bd;

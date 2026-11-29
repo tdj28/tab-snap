@@ -184,211 +184,74 @@ function gmailUrl(emailadd, d, body){
          "&su=" + encodeURIComponent("URL List from " + headerDate(d)) + "&body=" + body;
 }
 
-/*
-function testResults(){
+// Schemes the restore side will open. file: needs the user to turn on
+// "Allow access to file URLs" for the extension (see #6).
+var OPENABLE = ["http", "https", "ftp", "file"];
 
-  clipboardBuffer.val('');
-  clipboardBuffer.select();
-  document.execCommand('paste')
-		
- window.contents=clipboardBuffer.val();
-// jQuery('#getgone').html(window.contents);
-
- // window.contents = this.form.inputbox.value;
-  chrome.tabs.query({'currentWindow': true}, function(tabs) { 
- 
-  var lines = window.contents.split(/[\r\n|\n]+/);
-               var firstr=[];
-              var secstr=[];
-                window.openthistab=false;
-                for(i=0;i<lines.length;i++) {
-                     
-                      lines[i]=lines[i].replace(/["']/g,' ');
-                      lines[i]=lines[i].replace(/(\r\n|\n|\r)/gm," ");;
-                                           
-                      firstr = lines[i].split(/\s+/g);
-		      window.openthistab=false;
-                      // Useful rows now:
-                      for(j=0;j<firstr.length;j++){
-                          
-                           secstr=firstr[j].split(":");
-                           var tempo=firstr[j];
-                           if(secstr[0]=="http" || secstr[0]=="https" || secstr[0]=="ftp"){
-                                window.openthistab=true;
-                              // console.log("test");
-                                //   console.log(window.openthistab);	
-                               tabs.forEach(function(tab){ if(tab.url == tempo){window.openthistab = false;}});
-                               //console.log(window.openthistab);
-                                     						                                           
-			       if(window.openthistab){window.openthese.push(firstr[j]); console.log("pushed");}//chrome.tabs.create({'url': firstr[j]},function(){});}  //firstr[j]
-                       }
-		      }
-		}
-     gogo()
-  });
-  
-   // console.log("hey");
-}
-*/
-
-function testResults(){
-
-  window.contents = this.form.inputbox.value;
-  chrome.tabs.query({'currentWindow': true}).then(function(tabs) { 
- 
-  var lines = window.contents.split(/[\r\n|\n]+/);
-               var firstr=[];
-              var secstr=[];
-                window.openthistab=false;
-                for(i=0;i<lines.length;i++) {
-                     
-                      lines[i]=lines[i].replace(/["']/g,' ');
-                      lines[i]=lines[i].replace(/(\r\n|\n|\r)/gm," ");;
-                                           
-                      firstr = lines[i].split(/\s+/g);
-		      window.openthistab=false;
-                      // Useful rows now:
-                      for(j=0;j<firstr.length;j++){
-                          
-                           secstr=firstr[j].split(":");
-                           var tempo=firstr[j];
-                           if(secstr[0]=="http" || secstr[0]=="https" || secstr[0]=="ftp"){
-                                window.openthistab=true;
-                              // console.log("test");
-                                //   console.log(window.openthistab);	
-                               tabs.forEach(function(tab){ if(tab.url == tempo){window.openthistab = false;}});
-                               //console.log(window.openthistab);
-                                     						                                           
-			       if(window.openthistab){window.openthese.push(firstr[j]); console.log("pushed");}//chrome.tabs.create({'url': firstr[j]},function(){});}  //firstr[j]
-                           }
-		      }
-		}
-     gogo()
-  });
-  
-    console.log("hey");
-}
-	
-function sleep(milliseconds) {
-  var start = new Date().getTime();
-  for (var i = 0; i < 1e7; i++) {
-    if ((new Date().getTime() - start) > milliseconds){
-      break;
-    }
-  }
-}
-
-function gogo(){
-
- console.log(window.openthese.length);
-    var j=0;
-    while(j<window.openthese.length){
-        for(k=j;k<(j+1);k++){
-            chrome.tabs.create({'url': window.openthese[k]},function(){});
-        }
-        j=j+1;
-    }
-}
-
-
-
-function testResults(){
-
-  window.contents = this.form.inputbox.value;
-  chrome.tabs.query({'currentWindow': true}).then(function(tabs) { 
- 
-  var lines = window.contents.split(/[\r\n|\n]+/);
-               var firstr=[];
-              var secstr=[];
-                window.openthistab=false;
-                for(i=0;i<lines.length;i++) {
-                     
-                      lines[i]=lines[i].replace(/["']/g,' ');
-                      lines[i]=lines[i].replace(/(\r\n|\n|\r)/gm," ");;
-                                           
-                      firstr = lines[i].split(/\s+/g);
-		      window.openthistab=false;
-                      // Useful rows now:
-                      for(j=0;j<firstr.length;j++){
-                          
-                           secstr=firstr[j].split(":");
-                           var tempo=firstr[j];
-                           if(secstr[0]=="http" || secstr[0]=="https" || secstr[0]=="ftp"){
-                                window.openthistab=true;
-                              // console.log("test");
-                                //   console.log(window.openthistab);	
-                               tabs.forEach(function(tab){ if(tab.url == tempo){window.openthistab = false;}});
-                               //console.log(window.openthistab);
-                                     						                                           
-			       if(window.openthistab){window.openthese.push(firstr[j]); console.log("pushed");}//chrome.tabs.create({'url': firstr[j]},function(){});}  //firstr[j]
-                           }
-		      }
-		}
-     gogo()
-  });
-  
-    console.log("hey");
-}
-		
-function handleFileSelect(evt) {
- chrome.tabs.query({'currentWindow': true}).then(function(tabs) { 
-  console.log("here");
-  var f = evt.target.files[0]; 
-   // back.dothis.try(evt);//evt.target.files[0]; 
-  console.log("there");
-    if (f) {
-      var r = new FileReader();
-      r.onload = function(e) { 
-	      var contents = e.target.result;
-              var lines = contents.split(/[\r\n|\n]+/);
-             // window.openthistab=false;
-              var firstr;
-              var secstr;
-               console.log("here");
-                for(i=0;i<lines.length;i++) {
-                console.log("there");
-                      lines[i]=lines[i].replace(/["']/g,' ');
-                      lines[i]=lines[i].replace(/(\r\n|\n|\r)/gm," ");;
-                      firstr = lines[i].split(/\s+/g);
-                    //  window.openthistab=false;
-                         for(j=0;j<firstr.length;j++){
-                            secstr=firstr[j].split(":");
-                            var tempo=firstr[j];
-                            if(secstr[0]=="http" || secstr[0]=="https" || secstr[0]=="ftp"){
-                                     window.openthistab=true;
-                                     tabs.forEach(function(tab){ if(tab.url == tempo){window.openthistab = false;}});
-                                   // chrome.tabs.create({'url': firstr[j]},function(){});
-                                     if(window.openthistab){window.openthese.push(firstr[j]); console.log("pushed");}
-                            }                
-  
-    
-             }
-            }
-
-       gogo();
-  
+// Pull every URL-looking token out of pasted text or a saved text/csv file.
+function extractUrls(contents){
+  var found = [];
+  contents.split(/[\r\n]+/).forEach(function(line){
+    line.replace(/["']/g, ' ').split(/\s+/).forEach(function(token){
+      var colon = token.indexOf(":");
+      if (colon > 0 && OPENABLE.indexOf(token.slice(0, colon).toLowerCase()) != -1) {
+        found.push(token);
       }
-      r.readAsText(f);
-    } else { 
-      alert("Failed to load file");
-    }
-
-});
- 
+    });
+  });
+  return found;
 }
 
+function showStatus(message){
+  document.getElementById("list").textContent = message;
+}
 
+// Open each URL that is not already open in this window.
+function openUrls(urls){
+  return chrome.tabs.query({'currentWindow': true}).then(function(tabs){
+    var open = tabs.map(function(tab){ return tab.url || tab.pendingUrl; });
+    var toOpen = urls.filter(function(url){ return open.indexOf(url) == -1; });
+    var hasFile = toOpen.some(function(url){ return /^file:/i.test(url); });
+    var access = hasFile ? chrome.extension.isAllowedFileSchemeAccess() : Promise.resolve(true);
 
-function gogo(){
-  
- console.log(window.openthese.length);
-    var j=0;
-    while(j<window.openthese.length){
-        for(k=j;k<(j+1);k++){
-            chrome.tabs.create({'url': window.openthese[k]},function(){});
-        }
-        j=j+1;
-    }
+    return access.then(function(allowed){
+      var skipped = 0;
+      if (!allowed) {
+        skipped = toOpen.filter(function(url){ return /^file:/i.test(url); }).length;
+        toOpen = toOpen.filter(function(url){ return !/^file:/i.test(url); });
+        showStatus("Skipped " + skipped + " file:// link(s). To open them, enable \"Allow access to file URLs\" " +
+                   "for Tab-Snap on the extensions page (chrome://extensions).");
+      }
+      if (toOpen.length == 0 && !skipped) {
+        showStatus("No new URLs to open.");
+      }
+      toOpen.forEach(function(url){
+        // Keep the popup open when it is showing a message.
+        var props = skipped ? {url: url, active: false} : {url: url};
+        chrome.tabs.create(props).catch(function(err){
+          showStatus("Could not open " + url + ": " + err.message);
+        });
+      });
+    });
+  });
+}
+
+function testResults(evt){
+  if (evt) { evt.preventDefault(); }
+  openUrls(extractUrls(document.getElementById("inputbox").value));
+}
+
+function handleFileSelect(evt) {
+  var f = evt.target.files[0];
+  if (!f) {
+    alert("Failed to load file");
+    return;
+  }
+  f.text().then(function(contents){
+    return openUrls(extractUrls(contents));
+  }, function(){
+    alert("Failed to load file");
+  });
 }
 
 
