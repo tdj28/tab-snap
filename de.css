@@ -85,16 +85,21 @@ button.primary {
   font-weight: 600;
 }
 button.primary:hover { filter: brightness(1.08); }
-button.quiet {
+/* Text-only button, used for "Copy this tab's URL" and the Options link. */
+.quiet {
   display: block;
   width: 100%;
-  margin-top: 6px;
   padding: 4px;
-  border-color: transparent;
+  border: 1px solid transparent;
+  border-radius: 6px;
   background: none;
   color: var(--accent);
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
 }
-button.quiet:hover { border-color: transparent; text-decoration: underline; }
+.quiet:hover { border-color: transparent; text-decoration: underline; }
+button.quiet { margin-top: 6px; }
 
 select, textarea, input[type="text"], input[type="email"] {
   width: 100%;
@@ -143,7 +148,6 @@ input[type="file"]::file-selector-button:hover { border-color: var(--accent); }
 .status { min-height: 1em; color: var(--muted); }
 .status:empty { display: none; }
 
-footer { text-align: center; }
 
 /* Offscreen textarea used for the execCommand copy fallback. */
 #clipboardBuffer { position: absolute; top: 0; left: -9999px; width: 1px; height: 1px; }
